@@ -265,7 +265,8 @@ echo 'source ~/maris_dataviz_ws/src/maris_dataviz/scripts/demo_aliases.bash' >> 
 Settings (environment variables): `DATASET` (`optical`) or `MISSION_DIR`,
 `RATE` (5), `START` (0), `PROFILE` (`layers`; or `demo`, `optical`, `full`),
 `MAX_PARK` (10 s, cap of the park steps of the simulated mission), `SCREEN`
-(`WIDTHxHEIGHT` of the RViz window, default the size of `$DISPLAY`).
+(`WIDTHxHEIGHT` of the RViz window, default the size of `$DISPLAY`),
+`IMAGE_FRACTION` (width of the camera image panel: 0.28 with `layers`, 0.34 otherwise).
 
 IQUAview opens a project with the orthophoto and the mission
 (`workshop_demo.xml`). To run it: *Vehicle > Monitor AUV Pose* (connects to

@@ -42,6 +42,7 @@
   <arg name="layer_label_x" default="0.0" doc="Layer labels position (m) relative to the mission centre (frame mission_view)"/>
   <arg name="layer_label_y" default="-40.0"/>
   <arg name="layer_label_color" default="1.0, 1.0, 1.0" doc="Layer labels colour (r, g, b in [0, 1])"/>
+  <arg name="layer_label_size" default="4.0" doc="Layer labels text height (m)"/>
   <arg name="satellite" default="true"
        doc="Show an aerial orthophoto (PNOA by default; downloaded once, needs internet) under the seafloor data"/>
   <arg name="rviz" default="true"/>
@@ -127,7 +128,7 @@
     <node if="$(arg layers)" pkg="maris_dataviz" type="layer_offset.py" name="layers" output="screen">
       <rosparam subst_value="true">
         label_offset: [$(arg layer_label_x), $(arg layer_label_y)]
-        label_size: 4.0
+        label_size: $(arg layer_label_size)
         label_color: [$(arg layer_label_color)]
         layers:
           - {name: textured, topic: textured_bathymetry/mesh, z: 0.0, label: "Bathymetry + images"}

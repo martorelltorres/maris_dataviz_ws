@@ -39,6 +39,7 @@ VEHICLE_PACKAGE=${VEHICLE_PACKAGE:-cola2_sparus2}
 IQUAVIEW_DIR=${IQUAVIEW_DIR:-}       # IQUAview source folder (default: src/sparus2_stack/iquaview)
 IQUAVIEW_CONFIG=${IQUAVIEW_CONFIG:-$HOME/.iquaview/app.config}
 AUV_CONFIG=${AUV_CONFIG:-}           # IQUAview vehicle config (default: last_auv_config_xml of IQUAVIEW_CONFIG)
+IMAGE_FRACTION=${IMAGE_FRACTION:-}   # width fraction of the camera image panel (default 0.28 layers, 0.34 others)
 SCREEN=${SCREEN:-}                   # WIDTHxHEIGHT of the RViz window (default: size of $DISPLAY)
 REC_SECONDS=${REC_SECONDS:-105}      # target length of the plan B replay video
 SIM_PORT=11311
@@ -47,6 +48,7 @@ SIM_SESSION=maris_sim
 REPLAY_SESSION=maris_replay
 
 set -eo pipefail
+[ -n "$IMAGE_FRACTION" ] || { [ "$PROFILE" = layers ] && IMAGE_FRACTION=0.28 || IMAGE_FRACTION=0.34; }
 WS=$(cd "$(dirname "$(readlink -f "$0")")/../../.." && pwd)
 CACHE=$HOME/.ros/maris_dataviz_cache/workshop_demo
 IQ_HOME=$CACHE/iquaview_home
@@ -101,7 +103,7 @@ rviz_config() {  # full-screen RViz config for the current screen
   src=$WS/src/maris_dataviz/config/$PROFILE.rviz
   [ -f "$src" ] || die "no RViz config $src"
   ros 0 "python3 '$WS/src/maris_dataviz/scripts/demo_rviz_config.py' '$src' '$CACHE/demo.rviz' \
-         ${size%x*} ${size#*x}" 2>/dev/null
+         ${size%x*} ${size#*x} --image-fraction $IMAGE_FRACTION" 2>/dev/null
   echo "$CACHE/demo.rviz"
 }
 
@@ -351,7 +353,7 @@ cmd_record_replay() {
   say "recording replay at x$speedup -> $out"
   mkdir -p "$CACHE"
   ros 0 "python3 '$WS/src/maris_dataviz/scripts/demo_rviz_config.py' \
-         '$WS/src/maris_dataviz/config/$PROFILE.rviz' '$CACHE/record.rviz' 1920 1080" 2>/dev/null
+         '$WS/src/maris_dataviz/config/$PROFILE.rviz' '$CACHE/record.rviz' 1920 1080 --image-fraction $IMAGE_FRACTION" 2>/dev/null
   ros 0 "REC_RVIZ='$CACHE/record.rviz' REC_SPEEDUP=$speedup REC_CRF=\${REC_CRF:-30} REC_SCALE=\${REC_SCALE:-720} \
          REC_RATE=\${REC_RATE:-2} '$WS/src/maris_dataviz/scripts/record_mission.sh' '$out' $PROFILE \
          mission_dir:='$MISSION_DIR'"

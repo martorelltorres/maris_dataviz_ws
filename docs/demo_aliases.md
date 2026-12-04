@@ -215,5 +215,6 @@ Environment variables read by all the aliases (defaults in brackets), e.g.
 | `START` (0) | Seconds skipped at the start of the bags |
 | `PROFILE` (`layers`) | Replay view: `layers`, `demo`, `optical`, `full` |
 | `SCREEN` (size of `$DISPLAY`) | `WIDTHxHEIGHT` of the RViz window |
+| `IMAGE_FRACTION` (0.28 with `layers`, 0.34 otherwise) | Width fraction of the camera image panel |
 | `MAX_PARK` (10) | Cap of the park steps of the simulated mission, seconds |
 | `REC_SECONDS` (105) | Length of the replay video, seconds |
