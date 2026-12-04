@@ -169,6 +169,11 @@ SSS_LUT = _lut([[0.00, 0.00, 0.00], [0.20, 0.10, 0.02], [0.50, 0.30, 0.08],
 BATHY_LUT = _lut([[0.10, 0.05, 0.35], [0.05, 0.25, 0.65], [0.00, 0.55, 0.75],
                   [0.20, 0.75, 0.55], [0.75, 0.85, 0.35], [1.00, 0.90, 0.55],
                   [1.00, 1.00, 0.90]])
+# Backscatter intensity (inferno-like: dark purple -> red -> orange -> light
+# yellow), distinct from the depth colours of BATHY_LUT.
+BACKSCATTER_LUT = _lut([[0.12, 0.04, 0.28], [0.32, 0.06, 0.43], [0.58, 0.15, 0.40],
+                        [0.85, 0.30, 0.24], [0.98, 0.56, 0.06], [0.99, 0.82, 0.25],
+                        [0.99, 1.00, 0.70]])
 
 
 def apply_lut(lut, values):
@@ -520,17 +525,22 @@ def quat_to_rot(q):
 _PC2_DT = {7: np.float32, 8: np.float64}
 
 
-def cloud_xyz(msg):
-    """(N, 3) float64 x, y, z of a sensor_msgs/PointCloud2."""
+def cloud_fields(msg, names):
+    """(N, len(names)) float64 array with the named fields of a sensor_msgs/PointCloud2."""
     f = {fl.name: fl for fl in msg.fields}
     n = msg.width * msg.height
     buf = np.frombuffer(msg.data, np.uint8).reshape(n, msg.point_step)
     cols = []
-    for name in ('x', 'y', 'z'):
+    for name in names:
         fl = f[name]
         dt = np.dtype(_PC2_DT[fl.datatype]).newbyteorder('>' if msg.is_bigendian else '<')
         cols.append(buf[:, fl.offset:fl.offset + dt.itemsize].copy().view(dt).ravel())
     return np.stack(cols, 1).astype(np.float64)
+
+
+def cloud_xyz(msg):
+    """(N, 3) float64 x, y, z of a sensor_msgs/PointCloud2."""
+    return cloud_fields(msg, ('x', 'y', 'z'))
 
 
 class ImageEnhancer(object):
@@ -574,20 +584,23 @@ class ImageEnhancer(object):
 class SwathQueue(object):
     """Queue of multibeam swaths transformed to the world frame once TF
     covers their timestamp. pop_ready() never blocks: swaths newer than the
-    latest vehicle pose stay queued for the next call."""
+    latest vehicle pose stay queued for the next call. With `fields` (e.g.
+    ('intensity',)) the tuples have a 4th element: (N, len(fields)) values
+    of those point fields."""
 
-    def __init__(self, tf_buffer, world, max_range=40.0, maxlen=4000):
+    def __init__(self, tf_buffer, world, max_range=40.0, maxlen=4000, fields=()):
         import collections
         self.tf = tf_buffer
         self.world = world
         self.max_range = max_range
+        self.fields = tuple(fields)
         self.pending = collections.deque(maxlen=maxlen)
 
     def add(self, msg):
         self.pending.append(msg)
 
     def pop_ready(self):
-        """List of (msg, points in sensor frame, points in world frame)."""
+        """List of (msg, points in sensor frame, points in world frame[, field values])."""
         import tf2_ros
         import rospy
         out = []
@@ -607,20 +620,24 @@ class SwathQueue(object):
             except Exception as e:  # noqa
                 rospy.logwarn_throttle(10, 'SwathQueue: TF %s', e)
                 continue
-            p = cloud_xyz(msg)
-            r = np.linalg.norm(p, axis=1)
-            p = p[np.isfinite(r) & (r > 0.3) & (r < self.max_range)]
-            if len(p) == 0:
+            a = cloud_fields(msg, ('x', 'y', 'z') + self.fields)
+            r = np.linalg.norm(a[:, :3], axis=1)
+            a = a[np.isfinite(r) & (r > 0.3) & (r < self.max_range)]
+            if len(a) == 0:
                 continue
+            p = a[:, :3]
             t = tr.transform.translation
-            out.append((msg, p, p.dot(quat_to_rot(tr.transform.rotation).T) + np.array([t.x, t.y, t.z])))
+            w = p.dot(quat_to_rot(tr.transform.rotation).T) + np.array([t.x, t.y, t.z])
+            out.append((msg, p, w, a[:, 3:]) if self.fields else (msg, p, w))
         return out
 
 
 class BathyGrid(object):
     """Regular grid of soundings (running mean height per cell with outlier
     rejection), stored in square tiles of tile_cells x tile_cells cells.
-    Cell (i, j) covers [i, i+1) x [j, j+1) * cell in world x, y."""
+    Cell (i, j) covers [i, i+1) x [j, j+1) * cell in world x, y. Any other
+    per-sounding value (e.g. backscatter intensity) can be gridded the same
+    way by passing it as the third column, with outlier=np.inf."""
 
     class _Tile(object):
         def __init__(self, n):

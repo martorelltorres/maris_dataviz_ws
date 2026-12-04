@@ -158,13 +158,31 @@ REC_RATE=1 REC_SPEEDUP=10 rosrun maris_dataviz record_mission.sh ~/videos/sss_x1
 | `mission_viz.py` | Mission plan markers (legs on a separate topic), sea surface and `mission_view` frame |
 | `camera_projector.py` | Seafloor photomosaic and camera footprint |
 | `sss_projector.py` | Side-scan mosaic and waterfall |
-| `multibeam_mapper.py` | Bathymetry grid and swath fan |
+| `multibeam_mapper.py` | Bathymetry grid, swath fan, raw soundings and backscatter mosaic |
 | `satellite_layer.py` | Aerial orthophoto mesh under the mission area |
 | `textured_bathymetry.py` | Multibeam bathymetry textured with camera keyframes |
 | `rviz_profile.py` | Starts RViz with the configuration matching the data |
 
 Projections assume a flat seafloor below the vehicle at the measured altitude.
 Mosaic tiles are written to `~/.ros/maris_dataviz_cache/`.
+
+## Multibeam
+
+Besides the bathymetry mesh, `multibeam_mapper.py` publishes two products of
+the same swaths, available in the Multibeam group of the optical and full
+layouts (disabled by default; enable them from the Displays panel):
+
+- **Raw soundings** (`/maris_dataviz/multibeam/points`): the soundings in the
+  world frame, accumulated as the vehicle advances, thinned by
+  `~points_swath_decimation` (4) and `~points_beam_decimation` (2). Two
+  displays show them coloured by depth or by intensity.
+- **Backscatter** (`/maris_dataviz/multibeam/backscatter`): mosaic of the
+  acoustic return intensity, gridded like the bathymetry and draped over it.
+  Intensities are normalised by beam angle, so the mosaic shows the seafloor
+  type (rock, sand, seagrass) rather than the across-track trend.
+
+Both use the same colour scale (dark purple: weak return, light yellow:
+strong return). The raw soundings are heavy for RViz without GPU acceleration.
 
 ## Satellite layer
 
