@@ -1,0 +1,49 @@
+<?xml version="1.0"?>
+<!--
+  Replay a camera + multibeam mission as an exploded layer view: the data
+  products of the same area stacked in z, from top to bottom
+    - bathymetry textured with the camera images (fusion, true depth)
+    - multibeam bathymetry (3D)
+    - multibeam backscatter (acoustic return intensity)
+    - camera images projected on the seafloor
+  with the vehicle, the live multibeam swath and the camera image.
+
+  Wrapper of replay_mission.launch (layers:=true, config/layers.rviz);
+  any other argument of replay_mission.launch can be added to the include.
+
+  Usage:
+    roslaunch maris_dataviz replay_layers.launch
+    roslaunch maris_dataviz replay_layers.launch rate:=5 layer_spacing:=20
+-->
+<launch>
+  <arg name="dataset" default="optical"/>
+  <arg name="mission_dir" default=""
+       doc="Mission folder (overrides dataset)"/>
+  <arg name="rate" default="1.0" doc="Playback rate"/>
+  <arg name="start" default="0.0" doc="Seconds to skip from the start of the bags"/>
+  <arg name="pause" default="false" doc="Start paused (resume with the player's pause_playback service)"/>
+  <arg name="satellite" default="false" doc="Aerial orthophoto at the sea surface"/>
+  <arg name="layer_spacing" default="16.0" doc="Vertical distance (m) between layers"/>
+  <arg name="layer_images_gap" default="3.0" doc="Extra distance (m) above the camera images layer"/>
+  <arg name="layer_label_x" default="-55.0" doc="Layer labels position (m) relative to the mission centre"/>
+  <arg name="layer_label_y" default="0.0"/>
+  <arg name="rviz" default="true"/>
+  <arg name="rviz_config" default="$(find maris_dataviz)/config/layers.rviz"/>
+
+  <include file="$(find maris_dataviz)/launch/replay_mission.launch">
+    <arg name="dataset" value="$(arg dataset)"/>
+    <arg if="$(eval mission_dir != '')" name="mission_dir" value="$(arg mission_dir)"/>
+    <arg name="rate" value="$(arg rate)"/>
+    <arg name="start" value="$(arg start)"/>
+    <arg name="pause" value="$(arg pause)"/>
+    <arg name="sss" value="false"/>
+    <arg name="satellite" value="$(arg satellite)"/>
+    <arg name="layers" value="true"/>
+    <arg name="layer_spacing" value="$(arg layer_spacing)"/>
+    <arg name="layer_images_gap" value="$(arg layer_images_gap)"/>
+    <arg name="layer_label_x" value="$(arg layer_label_x)"/>
+    <arg name="layer_label_y" value="$(arg layer_label_y)"/>
+    <arg name="rviz" value="$(arg rviz)"/>
+    <arg name="rviz_config" value="$(arg rviz_config)"/>
+  </include>
+</launch>

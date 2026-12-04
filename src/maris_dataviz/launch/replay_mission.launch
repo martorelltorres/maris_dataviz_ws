@@ -33,11 +33,12 @@
   <arg name="textured_bathymetry" default="true"
        doc="Texture the multibeam bathymetry with the camera images (needs camera and multibeam)"/>
   <arg name="layers" default="false"
-       doc="Exploded view: textured bathymetry (top, true depth), bathymetry and camera images (bottom) stacked in z (topics maris_dataviz/layers/*)"/>
+       doc="Exploded view: textured bathymetry (top, true depth), bathymetry, backscatter and camera images (bottom) stacked in z (topics maris_dataviz/layers/*)"/>
   <arg name="layer_spacing" default="10.0" doc="Vertical distance (m) between layers of the exploded view"/>
   <arg name="layer_images_gap" default="0.0"
-       doc="Extra distance (m) below the bathymetry layer for the camera images layer (compensates the seafloor relief)"/>
-  <arg name="layer_spacing_2" value="$(eval 2.0 * float(arg('layer_spacing')) + float(arg('layer_images_gap')))"/>
+       doc="Extra distance (m) below the backscatter layer for the camera images layer (compensates the seafloor relief)"/>
+  <arg name="layer_spacing_2" value="$(eval 2.0 * float(arg('layer_spacing')))"/>
+  <arg name="layer_spacing_3" value="$(eval 3.0 * float(arg('layer_spacing')) + float(arg('layer_images_gap')))"/>
   <arg name="layer_label_x" default="0.0" doc="Layer labels position (m) relative to the mission centre (frame mission_view)"/>
   <arg name="layer_label_y" default="-40.0"/>
   <arg name="layer_label_color" default="1.0, 1.0, 1.0" doc="Layer labels colour (r, g, b in [0, 1])"/>
@@ -131,7 +132,8 @@
         layers:
           - {name: textured, topic: textured_bathymetry/mesh, z: 0.0, label: "Bathymetry + images"}
           - {name: bathymetry, topic: multibeam/bathymetry, z: -$(arg layer_spacing), label: "Multibeam bathymetry"}
-          - {name: images, topic: camera/mosaic, z: -$(arg layer_spacing_2), label: "Camera images"}
+          - {name: backscatter, topic: multibeam/backscatter, z: -$(arg layer_spacing_2), label: "Multibeam backscatter"}
+          - {name: images, topic: camera/mosaic, z: -$(arg layer_spacing_3), label: "Camera images"}
       </rosparam>
     </node>
   </group>

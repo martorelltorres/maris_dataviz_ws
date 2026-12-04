@@ -9,8 +9,8 @@
 # speed.
 #
 # Usage:
-#   record_mission.sh OUTPUT.mp4 PROFILE [replay_mission.launch args...]
-#   PROFILE: sss | optical | full
+#   record_mission.sh OUTPUT.mp4 PROFILE [launch args...]
+#   PROFILE: sss | optical | full | layers
 # Example:
 #   record_mission.sh ~/videos/sss.mp4 sss dataset:=sss
 #
@@ -18,6 +18,8 @@
 #   REC_FPS=30 REC_RATE=0.5 REC_SPEEDUP=1 REC_CRF=14
 #   REC_TAIL=8 (seconds kept after the end)
 #   REC_RVIZ=<file> (RViz config to start from instead of config/PROFILE.rviz)
+#   REC_LAUNCH=<file> (launch file of maris_dataviz; default replay_layers.launch
+#   for the layers profile, replay_mission.launch otherwise)
 
 set -eo pipefail
 
@@ -74,7 +76,9 @@ yaml.safe_dump(c, open(dst, 'w'), sort_keys=False)
 EOF
 
 export ROS_MASTER_URI=http://localhost:$PORT DISPLAY=$DISP DISABLE_ROS1_EOL_WARNINGS=1
-roslaunch -p "$PORT" maris_dataviz replay_mission.launch rate:="$RATE" rviz_config:="$CFG" "$@" >"$LOG" 2>&1 &
+DEFAULT_LAUNCH=replay_mission.launch
+[ "$PROFILE" = layers ] && DEFAULT_LAUNCH=replay_layers.launch
+roslaunch -p "$PORT" maris_dataviz "${REC_LAUNCH:-$DEFAULT_LAUNCH}" rate:="$RATE" rviz_config:="$CFG" "$@" >"$LOG" 2>&1 &
 LAUNCH=$!
 PIDS+=($LAUNCH)
 sleep 12  # RViz start-up

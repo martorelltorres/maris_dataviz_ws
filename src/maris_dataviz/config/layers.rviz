@@ -1,0 +1,400 @@
+Panels: []
+Preferences:
+  PromptSaveOnExit: false
+Toolbars:
+  toolButtonStyle: 2
+Visualization Manager:
+  Class: ''
+  Displays:
+  - Alpha: 0.30000001192092896
+    Cell Size: 10
+    Class: rviz/Grid
+    Color: 120; 160; 200
+    Enabled: false
+    Line Style:
+      Line Width: 0.029999999329447746
+      Value: Lines
+    Name: Grid (10 m)
+    Normal Cell Count: 0
+    Offset:
+      X: 0
+      Y: 0
+      Z: 0
+    Plane: XY
+    Plane Cell Count: 30
+    Reference Frame: world
+    Value: false
+  - Class: rviz/TF
+    Enabled: false
+    Filter (blacklist): ''
+    Filter (whitelist): ''
+    Frame Timeout: 15
+    Frames:
+      All Enabled: true
+    Marker Alpha: 1
+    Marker Scale: 0.5
+    Name: TF
+    Show Arrows: false
+    Show Axes: true
+    Show Names: false
+    Tree: {}
+    Update Interval: 0
+    Value: false
+  - Class: rviz/Group
+    Displays:
+    - Class: rviz/MarkerArray
+      Enabled: true
+      Marker Topic: /maris_dataviz/nav/vehicle
+      Name: Vehicle
+      Namespaces:
+        altitude: true
+        telemetry: true
+        vehicle: true
+      Queue Size: 10
+      Value: true
+    - Alpha: 1
+      Buffer Length: 1
+      Class: rviz/Path
+      Color: 255; 220; 40
+      Enabled: true
+      Head Diameter: 0.30000001192092896
+      Head Length: 0.20000000298023224
+      Length: 0.30000001192092896
+      Line Style: Billboards
+      Line Width: 0.05000000074505806
+      Name: Trail
+      Offset:
+        X: 0
+        Y: 0
+        Z: 0
+      Pose Color: 255; 85; 255
+      Pose Style: None
+      Queue Size: 10
+      Radius: 0.029999999329447746
+      Shaft Diameter: 0.10000000149011612
+      Shaft Length: 0.10000000149011612
+      Topic: /maris_dataviz/nav/trail
+      Unreliable: false
+      Value: true
+    Enabled: true
+    Name: Navigation
+  - Class: rviz/Group
+    Displays:
+    - Class: rviz/MarkerArray
+      Enabled: false
+      Marker Topic: /maris_dataviz/mission/markers
+      Name: Mission plan
+      Namespaces:
+        labels: false
+      Queue Size: 100
+      Value: false
+    - Class: rviz/MarkerArray
+      Enabled: false
+      Marker Topic: /maris_dataviz/mission/legs
+      Name: Mission legs
+      Namespaces:
+        direction: false
+        legs: false
+        legs_surface: true
+      Queue Size: 100
+      Value: false
+    - Alpha: 0.800000011920929
+      Buffer Length: 1
+      Class: rviz/Path
+      Color: 255; 255; 255
+      Enabled: false
+      Head Diameter: 0.30000001192092896
+      Head Length: 0.20000000298023224
+      Length: 0.30000001192092896
+      Line Style: Lines
+      Line Width: 0.029999999329447746
+      Name: Captain trajectory
+      Offset:
+        X: 0
+        Y: 0
+        Z: 0
+      Pose Color: 255; 85; 255
+      Pose Style: None
+      Queue Size: 10
+      Radius: 0.029999999329447746
+      Shaft Diameter: 0.10000000149011612
+      Shaft Length: 0.10000000149011612
+      Topic: /sparus2/captain/trajectory_path
+      Unreliable: false
+      Value: false
+    - Class: rviz/Marker
+      Enabled: true
+      Marker Topic: /sparus2/pilot/waypoint_marker
+      Name: Current goal
+      Namespaces:
+        /sparus2/pilot: true
+      Queue Size: 10
+      Value: true
+    Enabled: true
+    Name: Mission
+  - Class: rviz/MarkerArray
+    Enabled: false
+    Marker Topic: /maris_dataviz/satellite/layer
+    Name: Satellite
+    Namespaces:
+      satellite: true
+    Queue Size: 10
+    Value: false
+  - Class: rviz/Group
+    Displays:
+    - Class: rviz/MarkerArray
+      Enabled: false
+      Marker Topic: /maris_dataviz/camera/mosaic
+      Name: Photo mosaic
+      Namespaces:
+        camera_mosaic: true
+      Queue Size: 200
+      Value: false
+    - Class: rviz/MarkerArray
+      Enabled: true
+      Marker Topic: /maris_dataviz/camera/footprint
+      Name: Camera footprint
+      Namespaces:
+        footprint: true
+        frustum: true
+      Queue Size: 10
+      Value: true
+    Enabled: true
+    Name: Camera
+  - Class: rviz/Group
+    Displays:
+    - Class: rviz/MarkerArray
+      Enabled: false
+      Marker Topic: /maris_dataviz/multibeam/bathymetry
+      Name: Bathymetry
+      Namespaces:
+        bathymetry: true
+      Queue Size: 200
+      Value: false
+    - Class: rviz/MarkerArray
+      Enabled: false
+      Marker Topic: /maris_dataviz/textured_bathymetry/mesh
+      Name: Textured bathymetry
+      Namespaces: {}
+      Queue Size: 200
+      Value: false
+    - Class: rviz/Marker
+      Enabled: true
+      Marker Topic: /maris_dataviz/multibeam/swath_fan
+      Name: Swath fan
+      Namespaces:
+        swath_fan: true
+      Queue Size: 5
+      Value: true
+    - Alpha: 1
+      Autocompute Intensity Bounds: true
+      Autocompute Value Bounds:
+        Max Value: 10
+        Min Value: -10
+        Value: true
+      Axis: Z
+      Channel Name: intensity
+      Class: rviz/PointCloud2
+      Color: 255; 255; 255
+      Color Transformer: Intensity
+      Decay Time: 0.5
+      Enabled: true
+      Invert Rainbow: false
+      Max Color: 255; 255; 255
+      Min Color: 0; 160; 255
+      Name: Live swath
+      Position Transformer: XYZ
+      Queue Size: 50
+      Selectable: false
+      Size (Pixels): 3
+      Size (m): 0.05999999865889549
+      Style: Flat Squares
+      Topic: /sparus2/norbit_wbms_multibeam/multibeam_scan
+      Unreliable: false
+      Use Fixed Frame: true
+      Use rainbow: false
+      Value: true
+    - Class: rviz/MarkerArray
+      Enabled: false
+      Marker Topic: /maris_dataviz/multibeam/backscatter
+      Name: Backscatter
+      Namespaces:
+        backscatter: true
+      Queue Size: 200
+      Value: false
+    - Alpha: 1
+      Autocompute Intensity Bounds: true
+      Autocompute Value Bounds:
+        Max Value: 10
+        Min Value: -10
+        Value: true
+      Axis: Z
+      Channel Name: intensity
+      Class: rviz/PointCloud2
+      Color: 255; 255; 255
+      Color Transformer: AxisColor
+      Decay Time: 1000000
+      Enabled: false
+      Invert Rainbow: false
+      Max Color: 255; 255; 255
+      Min Color: 0; 0; 0
+      Name: Raw soundings (depth)
+      Position Transformer: XYZ
+      Queue Size: 10
+      Selectable: false
+      Size (Pixels): 3
+      Size (m): 0.08
+      Style: Points
+      Topic: /maris_dataviz/multibeam/points
+      Unreliable: false
+      Use Fixed Frame: true
+      Use rainbow: true
+      Value: false
+    - Alpha: 1
+      Autocompute Intensity Bounds: true
+      Autocompute Value Bounds:
+        Max Value: 10
+        Min Value: -10
+        Value: true
+      Axis: Z
+      Channel Name: intensity
+      Class: rviz/PointCloud2
+      Color: 255; 255; 255
+      Color Transformer: RGB8
+      Decay Time: 1000000
+      Enabled: false
+      Invert Rainbow: false
+      Max Color: 255; 255; 255
+      Min Color: 0; 0; 0
+      Name: Raw soundings (intensity)
+      Position Transformer: XYZ
+      Queue Size: 10
+      Selectable: false
+      Size (Pixels): 3
+      Size (m): 0.08
+      Style: Points
+      Topic: /maris_dataviz/multibeam/points
+      Unreliable: false
+      Use Fixed Frame: true
+      Use rainbow: false
+      Value: false
+    Enabled: true
+    Name: Multibeam
+  - Class: rviz/Group
+    Enabled: true
+    Name: Layers
+    Value: true
+    Displays:
+    - Class: rviz/MarkerArray
+      Enabled: true
+      Marker Topic: /maris_dataviz/layers/textured
+      Name: Bathymetry + images
+      Namespaces:
+        textured_bathymetry: true
+      Queue Size: 500
+      Value: true
+    - Class: rviz/MarkerArray
+      Enabled: true
+      Marker Topic: /maris_dataviz/layers/bathymetry
+      Name: Multibeam bathymetry
+      Namespaces:
+        bathymetry: true
+      Queue Size: 500
+      Value: true
+    - Class: rviz/MarkerArray
+      Enabled: true
+      Marker Topic: /maris_dataviz/layers/backscatter
+      Name: Multibeam backscatter
+      Namespaces:
+        backscatter: true
+      Queue Size: 500
+      Value: true
+    - Class: rviz/MarkerArray
+      Enabled: true
+      Marker Topic: /maris_dataviz/layers/images
+      Name: Camera images
+      Namespaces:
+        camera_mosaic: true
+      Queue Size: 500
+      Value: true
+    - Class: rviz/MarkerArray
+      Enabled: true
+      Marker Topic: /maris_dataviz/layers/labels
+      Name: Layer labels
+      Namespaces:
+        layer_labels: true
+      Queue Size: 500
+      Value: true
+  - Class: rviz/Image
+    Enabled: true
+    Image Topic: /maris_dataviz/camera/image_enhanced
+    Max Value: 1
+    Median window: 5
+    Min Value: 0
+    Name: Camera image
+    Normalize Range: false
+    Queue Size: 2
+    Transport Hint: raw
+    Unreliable: false
+    Value: true
+  Enabled: true
+  Global Options:
+    Background Color: 8; 22; 38
+    Default Light: true
+    Fixed Frame: world
+    Frame Rate: 30
+  Name: root
+  Tools:
+  - Class: rviz/Interact
+    Hide Inactive Objects: true
+  - Class: rviz/MoveCamera
+  - Class: rviz/Select
+  - Class: rviz/FocusCamera
+  - Class: rviz/Measure
+  Value: true
+  Views:
+    Current:
+      Class: rviz/Orbit
+      Distance: 120.0
+      Enable Stereo Rendering:
+        Stereo Eye Separation: 0.05999999865889549
+        Stereo Focal Distance: 1
+        Swap Stereo Eyes: false
+        Value: false
+      Field of View: 0.7850000262260437
+      Focal Point:
+        X: -18.0
+        Y: 0.0
+        Z: -14.0
+      Focal Shape Fixed Size: false
+      Focal Shape Size: 0.05000000074505806
+      Invert Z Axis: false
+      Name: Current View
+      Near Clip Distance: 0.009999999776482582
+      Pitch: 0.3
+      Target Frame: mission_view
+      Yaw: 1.63
+    Saved:
+    - Angle: 0
+      Class: rviz/TopDownOrtho
+      Enable Stereo Rendering:
+        Stereo Eye Separation: 0.05999999865889549
+        Stereo Focal Distance: 1
+        Swap Stereo Eyes: false
+        Value: false
+      Invert Z Axis: false
+      Name: Top down
+      Near Clip Distance: 0.009999999776482582
+      Scale: 10
+      Target Frame: sparus2/base_link
+      X: 0
+      Y: 0
+Window Geometry:
+  Camera image:
+    collapsed: false
+  Height: 1016
+  Hide Left Dock: true
+  Hide Right Dock: false
+  Width: 1848
+  X: 0
+  Y: 0

@@ -111,6 +111,16 @@ roslaunch maris_dataviz replay_mission.launch dataset:=sss       # cabrera/2025_
 roslaunch maris_dataviz replay_mission.launch dataset:=optical   # andratx/2026_07_02/13_52_22
 ```
 
+Layer view of the camera + multibeam mission: the data products of the same
+area stacked in z (bathymetry textured with the camera images, multibeam
+bathymetry, multibeam backscatter, camera images), with the vehicle, the live
+swath and the camera image (`config/layers.rviz`):
+
+```bash
+roslaunch maris_dataviz replay_layers.launch            # dataset:=optical by default
+roslaunch maris_dataviz replay_layers.launch rate:=5 layer_spacing:=20
+```
+
 Main arguments:
 
 | Argument | Default | Description |
@@ -124,7 +134,7 @@ Main arguments:
 | `camera` / `sss` / `multibeam` | `true` | Enable each sensor |
 | `textured_bathymetry` | `true` | Texture the bathymetry with the camera images (needs camera and multibeam) |
 | `satellite` | `true` | Aerial orthophoto under the seafloor data (needs internet the first time) |
-| `layers` | `false` | Exploded view: textured bathymetry, bathymetry and camera images stacked in z (`layer_spacing`, `layer_images_gap`, `layer_label_*`) |
+| `layers` | `false` | Exploded view: textured bathymetry, bathymetry, backscatter and camera images stacked in z (`layer_spacing`, `layer_images_gap`, `layer_label_*`) |
 | `camera_side` | `port` | Stereo camera used for projection |
 | `mission_line_width` | `0.25` | Width of the mission legs (m) |
 | `loop` / `pause` | `false` | Loop playback / start paused |
@@ -147,7 +157,9 @@ RViz runs in a nested X server (Xephyr) with its own ROS master, so the
 recording is independent of the desktop. Bags are played at `REC_RATE`
 (default 0.5) and the video is re-timed to `REC_SPEEDUP` times the real mission
 speed (default 1). Other settings: `REC_SIZE` (1920x1080), `REC_FPS` (30), `REC_CRF` (14),
-`REC_RVIZ` (RViz config to use instead of the profile's).
+`REC_RVIZ` (RViz config to use instead of the profile's), `REC_LAUNCH`
+(launch file; `replay_layers.launch` for the `layers` profile,
+`replay_mission.launch` otherwise).
 
 ```bash
 REC_RATE=1 REC_SPEEDUP=10 rosrun maris_dataviz record_mission.sh ~/videos/sss_x10.mp4 sss dataset:=sss
