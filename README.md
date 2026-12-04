@@ -43,7 +43,7 @@ and the part of the mission before data collection starts is fast-forwarded.
 | Path | Description |
 |---|---|
 | `src/maris_dataviz` | Replay and visualization package |
-| `src/orat_description` | Vehicle description (git submodule, used for the vehicle mesh) |
+| `src/sparus2_stack` | COLA2 packages of the Sparus II (third-party, cloned locally, not versioned) |
 
 ## Requirements
 
@@ -51,21 +51,34 @@ and the part of the mission before data collection starts is fast-forwarded.
 - Python 3: `numpy`, `scipy`, `opencv-python`, `PyYAML`
 - For video recording: `ffmpeg` and `xserver-xephyr`
 
-Vendor message packages (COLA2, sonar drivers) are **not** required: custom
-messages are decoded with the definitions stored in the bags.
+Vendor message packages (COLA2, sonar drivers) are **not** required for the
+replay: custom messages are decoded with the definitions stored in the bags.
+The vehicle model is the mesh of `sparus2_description`.
 
 ## Build
 
 ```bash
-git clone --recursive git@github.com:martorelltorres/maris_dataviz_ws.git
+git clone git@github.com:martorelltorres/maris_dataviz_ws.git
 cd maris_dataviz_ws
+```
+
+The Sparus II packages of COLA2 (release 24.01) go to `src/sparus2_stack`,
+following the [COLA2 installation guide](https://bitbucket.org/iquarobotics/cola2_wiki/src/master/basic_installation.md)
+(`cola2_lib` is a system library installed separately, as described there):
+
+```bash
+mkdir -p src/sparus2_stack && cd src/sparus2_stack
+for r in cola2_core cola2_lib_ros cola2_msgs cola2_sparus2 sparus2_description; do
+  git clone -b release/24.01 https://bitbucket.org/iquarobotics/$r.git
+done
+cd ../..
+sudo apt install ros-noetic-rosbridge-server ros-noetic-joy
 source /opt/ros/noetic/setup.bash
-catkin build maris_dataviz
+catkin build
 source devel/setup.bash
 ```
 
-`orat_description` depends on `cola2_lib_ros`; it does not need to be built,
-only its mesh is used.
+For the replay alone, `sparus2_description` and `cola2_lib_ros` are enough.
 
 ## Data layout
 

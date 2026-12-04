@@ -15,3 +15,6 @@ bagfiles/
 __pycache__/
 *.pyc
 .vscode/
+
+# Sparus II COLA2 stack and IQUAview (third-party, cloned locally, not versioned)
+src/sparus2_stack/

@@ -48,7 +48,7 @@
        doc="RViz layout: auto (detected from the bags), sss, optical (camera + multibeam) or full"/>
   <arg name="rviz_config" default="" doc="Explicit RViz config (overrides profile)"/>
   <arg name="camera_side" default="port" doc="Stereo camera used for projection: port or starboard"/>
-  <arg name="vehicle_mesh" default="file://$(find maris_dataviz)/../orat_description/meshes/orat.dae"
+  <arg name="vehicle_mesh" default="package://sparus2_description/meshes/sparus2.dae"
        doc="Vehicle mesh URI (empty string draws an arrow)"/>
 
   <arg name="mission_line_width" default="0.25" doc="Width (m) of the mission plan legs"/>
