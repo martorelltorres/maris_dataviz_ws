@@ -245,7 +245,7 @@ src/maris_dataviz/scripts/demo_taller.sh stop           # both parts (or: stop s
 ```
 
 Shell aliases for every command (`maris_sim`, `maris_replay`, `maris_play`,
-...; list in the file header):
+...; described in `docs/demo_aliases.md`):
 
 ```bash
 echo 'source ~/maris_dataviz_ws/src/maris_dataviz/scripts/demo_aliases.bash' >> ~/.bashrc

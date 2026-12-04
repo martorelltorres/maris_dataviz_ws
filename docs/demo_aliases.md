@@ -1,0 +1,209 @@
+# Workshop demo aliases
+
+The aliases in `src/maris_dataviz/scripts/demo_aliases.bash` are shortcuts for
+the commands of `src/maris_dataviz/scripts/demo_taller.sh`. They can be used
+from any folder.
+
+## Installation
+
+```bash
+echo 'source ~/maris_dataviz_ws/src/maris_dataviz/scripts/demo_aliases.bash' >> ~/.bashrc
+source ~/.bashrc          # or open a new terminal
+```
+
+## Overview
+
+The demo has two independent parts. Each one runs on its own ROS master and
+in its own tmux session, so it can be started, stopped or restarted without
+affecting the other one:
+
+| Part | ROS master | tmux session | Contents |
+|---|---|---|---|
+| Simulation | `localhost:11311` | `maris_sim` | COLA2 Sparus II simulation, rosbridge (port 9091), IQUAview |
+| Replay | `localhost:11312` | `maris_replay` | Replay of the recorded mission in RViz |
+
+| Alias | Equivalent command | Typical duration |
+|---|---|---|
+| `maris_prepare` | `demo_taller.sh prepare` | 1–5 min (once) |
+| `maris_sim` | `demo_taller.sh start sim` | ~5 s (+ ~30 s until IQUAview is shown) |
+| `maris_replay` | `demo_taller.sh start replay` | ~15–20 s |
+| `maris_start` | `demo_taller.sh start all` | ~20 s |
+| `maris_play` | `demo_taller.sh play` | immediate (data ~2 s later) |
+| `maris_pause` | `demo_taller.sh pause` | immediate |
+| `maris_restart` | `demo_taller.sh restart` | ~15–20 s |
+| `maris_execute` | `demo_taller.sh execute` | immediate (vehicle moves ~5 s later) |
+| `maris_status` | `demo_taller.sh status` | immediate |
+| `maris_sim_stop` | `demo_taller.sh stop sim` | ~15 s |
+| `maris_replay_stop` | `demo_taller.sh stop replay` | up to ~15 s |
+| `maris_stop` | `demo_taller.sh stop all` | ~15–30 s |
+| `maris_record_replay` | `demo_taller.sh record-replay` | ~15 min |
+| `maris_record_screen` | `demo_taller.sh record-screen` | as requested (180 s by default) |
+
+## Preparation
+
+### `maris_prepare`
+
+Prepares everything the demo needs so that it can then run without network.
+Run it once, with network, on the computer used for the presentation, and
+again if the mission or the screen resolution changes. Steps:
+
+1. Checks the requirements: mission folder with `sparus2_*.bag` files, ROS
+   packages (`maris_dataviz`, `cola2_sparus2`, `sparus2_description`,
+   `rosbridge_server`), IQUAview sources and the tools `tmux`, `ffmpeg`,
+   `xdpyinfo` and `ssh`.
+2. Exports the mission executed at sea (`export_mission.py`) to
+   `~/.ros/maris_dataviz_cache/workshop_demo/mission.xml`, without the payload
+   actions and with park steps capped at 10 s (`MAX_PARK`). It also writes
+   `sim_params.yaml`: NED origin of the dive, initial pose 15 m before the
+   first waypoint and simulated seafloor depth.
+3. Copies the mission to the missions folder of `cola2_sparus2` as
+   `workshop_demo.xml`, where the COLA2 captain loads it.
+4. Runs a short replay without RViz to download the aerial orthophoto and
+   cache it (`~/.ros/maris_dataviz_cache/satellite/`).
+5. Writes the orthophoto as a GeoTIFF and a QGIS project for IQUAview with the
+   orthophoto and the mission.
+6. Creates a separate IQUAview configuration in
+   `~/.ros/maris_dataviz_cache/workshop_demo/iquaview_home` (the user's
+   IQUAview settings are not modified): vehicle at `127.0.0.1`, missions
+   folder of `cola2_sparus2`, map centred on the mission, antenna
+   `127.0.0.1`, and an `ntpdate` wrapper that reports a zero clock offset for
+   the local simulated vehicle. It adds the host key of `127.0.0.1` to
+   `~/.ssh/known_hosts` if missing and checks passwordless `ssh 127.0.0.1`
+   (IQUAview transfers missions by SFTP).
+7. Writes the RViz configuration sized to the current screen
+   (`$DISPLAY`, or `SCREEN=WIDTHxHEIGHT`).
+
+It ends with `demo_taller: ready.`.
+
+## Part 1: simulation + IQUAview
+
+### `maris_sim`
+
+Starts the simulation part in the tmux session `maris_sim`:
+
+- window `sim`: `demo_sim.launch`, that is, the standard COLA2 simulation of
+  `cola2_sparus2` with rosbridge for IQUAview, aligned with the recorded dive
+  (parameters of `sim_params.yaml`). The vehicle waits at the surface, 15 m
+  before the first waypoint.
+- window `iquaview`: IQUAview, once rosbridge accepts connections. It opens
+  the orthophoto of Andratx with the mission `workshop_demo` drawn on it.
+
+Indicators: *Master* and *COLA2* green; *Vehicle* red (it monitors a server of
+the real vehicle computer that is not part of the simulation).
+
+Flow in IQUAview: *Vehicle > Monitor AUV Pose* → *Vehicle > Enable Thrusters*
+→ select the `workshop_demo` layer → *Vehicle > Execute Mission > Transfer and
+Execute Mission* (or *Execute Remote Mission...* > `workshop_demo.xml`). New
+missions (*Mission > New Mission*) are run the same way.
+
+It refuses to start if `maris_prepare` has not been run, if the session is
+already running or if port 11311 is in use.
+
+### `maris_execute`
+
+Fallback without IQUAview: enables the thrusters
+(`/sparus2/controller/enable_thrusters`) and starts the mission
+`workshop_demo.xml` (`/sparus2/captain/enable_mission`) directly. Needs
+`maris_sim` running.
+
+### `maris_sim_stop`
+
+Stops IQUAview and the simulation (Ctrl-C to every window of `maris_sim`,
+waits up to 15 s, closes the session and kills what is left). The replay is
+not affected.
+
+## Part 2: replay
+
+### `maris_replay`
+
+Starts the replay part in the tmux session `maris_replay`: the replay of the
+Andratx mission at 5x (`RATE`) in RViz, full screen. It fast-forwards to the
+start of the sensor data and waits **paused**; the alias returns when the
+replay is ready.
+
+Default view (`PROFILE=layers`, `replay_layers.launch`): the data products of
+the same area stacked in z, from top to bottom:
+
+1. Bathymetry textured with the camera images (fusion of both sensors).
+2. Multibeam bathymetry (3D, coloured by depth).
+3. Multibeam backscatter (acoustic return intensity).
+4. Camera images projected on the seafloor.
+
+With the vehicle, its trail, the live multibeam swath and, on the right, the
+camera image. `PROFILE=demo maris_replay` shows instead the data at their true
+depth on the satellite orthophoto.
+
+It refuses to start if the session is already running or port 11312 is in use.
+
+### `maris_play` / `maris_pause`
+
+Resume / pause the replay (service `pause_playback` of the player). The data
+appear ~2 s after `maris_play`. They report an error if the replay is still
+opening the bags or has finished (then use `maris_restart`).
+
+### `maris_restart`
+
+Restarts the replay from the start of the data, paused, regenerating the RViz
+configuration. Wait for `replay restarted (paused)`. The simulation is not
+affected.
+
+### `maris_replay_stop`
+
+Stops the replay and RViz. The simulation is not affected.
+
+## Both parts
+
+### `maris_start`
+
+`maris_sim` followed by `maris_replay`.
+
+### `maris_stop`
+
+`maris_sim_stop` followed by `maris_replay_stop`.
+
+### `maris_status`
+
+Shows the tmux sessions and their windows, the number of nodes of each ROS
+master and whether rosbridge is up. Example with everything running:
+
+```
+demo_taller: tmux maris_sim: control sim iquaview
+demo_taller: tmux maris_replay: control replay
+demo_taller: master 11311: <N> nodes
+demo_taller: master 11312: <N> nodes
+demo_taller: rosbridge: up
+```
+
+To watch the output of a part: `tmux attach -t maris_sim` (or `maris_replay`);
+detach with Ctrl-b d.
+
+## Plan B videos
+
+### `maris_record_replay [OUT.mp4]`
+
+Records the replay of the whole mission to a video of ~105 s (`REC_SECONDS`)
+with the current view (`PROFILE`). RViz runs in a nested X server (Xephyr,
+display `:5`) with its own ROS master (port 11313), so it can run alongside
+the demo and other windows do not appear in the video. Default output:
+`bagfiles/videos/workshop_replay.mp4`, H.264 1280x720 (~20 MB).
+
+### `maris_record_screen [OUT.mp4] [SECONDS]`
+
+Records the screen (`$DISPLAY`) at 15 fps, e.g. while doing the IQUAview flow
+in a rehearsal. Defaults: `bagfiles/videos/workshop_iquaview.mp4`, 180 s;
+Ctrl-C stops earlier.
+
+## Settings
+
+Environment variables read by all the aliases (defaults in brackets), e.g.
+`RATE=10 maris_replay`:
+
+| Variable | Description |
+|---|---|
+| `DATASET` (`optical`) / `MISSION_DIR` | Mission to use |
+| `RATE` (5) | Replay rate |
+| `START` (0) | Seconds skipped at the start of the bags |
+| `PROFILE` (`layers`) | Replay view: `layers`, `demo`, `optical`, `full` |
+| `SCREEN` (size of `$DISPLAY`) | `WIDTHxHEIGHT` of the RViz window |
+| `MAX_PARK` (10) | Cap of the park steps of the simulated mission, seconds |
+| `REC_SECONDS` (105) | Length of the replay video, seconds |
