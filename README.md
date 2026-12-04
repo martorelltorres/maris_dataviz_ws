@@ -43,7 +43,7 @@ and the part of the mission before data collection starts is fast-forwarded.
 | Path | Description |
 |---|---|
 | `src/maris_dataviz` | Replay and visualization package |
-| `src/sparus2_stack` | COLA2 packages of the Sparus II (third-party, cloned locally, not versioned) |
+| `src/sparus2_stack` | COLA2 packages of the Sparus II and IQUAview (third-party, cloned locally, not versioned) |
 
 ## Requirements
 
@@ -53,7 +53,9 @@ and the part of the mission before data collection starts is fast-forwarded.
 
 Vendor message packages (COLA2, sonar drivers) are **not** required for the
 replay: custom messages are decoded with the definitions stored in the bags.
-The vehicle model is the mesh of `sparus2_description`.
+The vehicle model is the mesh of `sparus2_description`. The
+[workshop demo](#workshop-demo) also needs the COLA2 simulation of the
+Sparus II and IQUAview.
 
 ## Build
 
@@ -71,6 +73,8 @@ mkdir -p src/sparus2_stack && cd src/sparus2_stack
 for r in cola2_core cola2_lib_ros cola2_msgs cola2_sparus2 sparus2_description; do
   git clone -b release/24.01 https://bitbucket.org/iquarobotics/$r.git
 done
+git clone https://bitbucket.org/iquarobotics/iquaview.git   # workshop demo only
+touch iquaview/CATKIN_IGNORE
 cd ../..
 sudo apt install ros-noetic-rosbridge-server ros-noetic-joy
 source /opt/ros/noetic/setup.bash
@@ -162,6 +166,8 @@ REC_RATE=1 REC_SPEEDUP=10 rosrun maris_dataviz record_mission.sh ~/videos/sss_x1
 | `satellite_layer.py` | Aerial orthophoto mesh under the mission area |
 | `textured_bathymetry.py` | Multibeam bathymetry textured with camera keyframes |
 | `rviz_profile.py` | Starts RViz with the configuration matching the data |
+| `export_mission.py` | Mission of a dive as IQUAview / COLA2 XML, and simulator parameters aligned with it |
+| `export_orthophoto.py` | Cached orthophoto of a mission as a GeoTIFF (and QGIS project) |
 
 Projections assume a flat seafloor below the vehicle at the measured altitude.
 Mosaic tiles are written to `~/.ros/maris_dataviz_cache/`.
@@ -197,3 +203,57 @@ The default source is the PNOA orthophoto (Spain only), "PNOA cedido por
 © Instituto Geográfico Nacional", CC BY 4.0. Other XYZ sources can be set with
 `~tile_url` (`{z}`, `{x}`, `{y}` placeholders), subject to their own terms. The image
 shows the sea surface: the seabed is only visible in clear, shallow water.
+
+## Workshop demo
+
+`scripts/demo_taller.sh` runs a two-part live demo in a tmux session:
+
+1. **Simulation + IQUAview** (ROS master 11311): the mission executed at sea is
+   loaded in IQUAview and run in the COLA2 simulation of the Sparus II
+   (`cola2_sparus2`, unmodified). The simulation is aligned with the recorded
+   dive: same NED origin, vehicle starting at the surface 15 m before the
+   first waypoint, flat simulated seafloor at the mean depth of the dive.
+2. **Replay** (ROS master 11312): the recorded data of the same mission in
+   RViz, full screen, paused until the presenter starts it.
+
+Both masters run on `localhost`; no network is needed after `prepare`.
+
+```bash
+cd ~/maris_dataviz_ws
+src/maris_dataviz/scripts/demo_taller.sh prepare   # once, with network
+src/maris_dataviz/scripts/demo_taller.sh start     # before the talk
+src/maris_dataviz/scripts/demo_taller.sh play      # replay: play / pause / restart
+src/maris_dataviz/scripts/demo_taller.sh stop
+```
+
+| Command | Description |
+|---|---|
+| `prepare` | Exports the mission and simulator parameters, fills the satellite / seafloor caches, writes the orthophoto GeoTIFF, an IQUAview configuration and the full-screen RViz configuration |
+| `start` | Starts the simulation, IQUAview and the paused replay |
+| `execute` | Runs the mission in the simulation without IQUAview (fallback) |
+| `play` / `pause` / `restart` | Controls the replay |
+| `status` / `stop` | Shows / stops everything |
+| `record-replay [OUT.mp4]` | Video of the replay of the whole mission in ~`REC_SECONDS` (105 s) |
+| `record-screen [OUT.mp4] [SECONDS]` | Screen recording (e.g. IQUAview during a rehearsal) |
+
+Settings (environment variables): `DATASET` (`optical`) or `MISSION_DIR`,
+`RATE` (5), `START` (0), `PROFILE` (`demo`), `MAX_PARK` (10 s, cap of the
+park steps of the simulated mission), `SCREEN` (`WIDTHxHEIGHT` of the RViz
+window, default the size of `$DISPLAY`).
+
+In IQUAview, connect to the vehicle, enable the thrusters and execute the
+mission `workshop_demo.xml`; the mission file to open and show is
+`~/.ros/maris_dataviz_cache/workshop_demo/mission.xml`. IQUAview runs with
+its own settings in that folder (vehicle at 127.0.0.1, map of the mission
+area), so the user's IQUAview configuration is not modified.
+
+Notes:
+
+- The payload actions of the recorded mission (camera, multibeam and logging
+  services) do not exist in the simulation: `export_mission.py` drops them
+  unless `--keep-actions` is given.
+- The simulation raises the teleoperation link timeout of the safety
+  supervisor (`teleoperation_link_timeout`, 24 h instead of 60 s) so that the
+  idle vehicle does not abort before IQUAview connects.
+- The time synchronisation check of IQUAview fails against the local
+  simulator; confirm the dialog to execute anyway.

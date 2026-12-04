@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<!--
+  COLA2 Sparus II simulation aligned with a recorded mission.
+
+  Starts the standard COLA2 simulation of the vehicle configuration package
+  (cola2_sparus2 sim_start.launch, unmodified) and then overrides a few
+  parameters with the file written by export_mission.py (sim_params): NED
+  origin of the recorded dive, initial pose close to the first waypoint and
+  simulated seafloor depth. Parameters loaded later in a launch file take
+  precedence, so the vehicle package keeps its own configuration otherwise.
+
+  Usage:
+    roslaunch maris_dataviz demo_sim.launch sim_params:=/path/to/sim_params.yaml
+-->
+<launch>
+  <arg name="sim_params" doc="YAML written by export_mission.py --sim-params"/>
+  <arg name="robot_name" default="sparus2"/>
+  <arg name="vehicle_package" default="cola2_sparus2" doc="COLA2 vehicle configuration package"/>
+  <arg name="enable_rviz" default="false" doc="RViz of the vehicle package"/>
+  <arg name="enable_keyboard" default="false"/>
+  <arg name="teleoperation_link_timeout" default="86400"
+       doc="Seconds the idle vehicle may wait for a teleoperation link (IQUAview) before the safety
+            supervisor aborts. Raised for the simulation so it can wait before a demo; the vehicle
+            package sets 60 s."/>
+
+  <include file="$(eval find(arg('vehicle_package')) + '/launch/sim_start.launch')">
+    <arg name="robot_name" value="$(arg robot_name)"/>
+    <arg name="enable_gui" value="true"/>  <!-- rosbridge for IQUAview -->
+    <arg name="enable_rviz" value="$(arg enable_rviz)"/>
+    <arg name="enable_keyboard" value="$(arg enable_keyboard)"/>
+  </include>
+
+  <rosparam command="load" ns="$(arg robot_name)" file="$(arg sim_params)"/>
+  <param name="$(arg robot_name)/safety_supervisor/teleoperation/teleoperation_link_timeout"
+         value="$(arg teleoperation_link_timeout)"/>
+</launch>

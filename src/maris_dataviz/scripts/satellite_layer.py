@@ -16,6 +16,8 @@ network is only needed the first time an area is shown.
 """
 
 import hashlib
+import json
+import math
 import os
 import urllib.request
 
@@ -126,6 +128,14 @@ class SatelliteLayer(object):
             self.url, z, tx0, ty0, tx1, ty1, self.lat0, self.lon0, len(self.floor), self.offset)).encode()).hexdigest()[:12])
         os.makedirs(out, exist_ok=True)
         cv2.imwrite(os.path.join(out, 'ortho.jpg'), img, [cv2.IMWRITE_JPEG_QUALITY, 92])
+        # Georeference of ortho.jpg in Web Mercator (EPSG:3857), used by
+        # export_orthophoto.py to write a GeoTIFF for GIS tools.
+        res = 2.0 * math.pi * 6378137.0 / (256 * 2 ** z)
+        half = math.pi * 6378137.0
+        with open(os.path.join(out, 'ortho.json'), 'w') as f:
+            json.dump({'lat0': self.lat0, 'lon0': self.lon0, 'zoom': z, 'epsg': 3857,
+                       'x0': tx0 * 256 * res - half, 'y0': half - ty0 * 256 * res, 'res': res,
+                       'width': nx * 256, 'height': ny * 256}, f)
 
         # Vertex grid in Web Mercator pixels; texture coordinates are linear in it.
         g = self.grid

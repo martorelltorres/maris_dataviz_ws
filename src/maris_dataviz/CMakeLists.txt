@@ -15,12 +15,15 @@ catkin_install_python(PROGRAMS
   scripts/multibeam_mapper.py
   scripts/satellite_layer.py
   scripts/layer_offset.py
+  scripts/export_mission.py
+  scripts/export_orthophoto.py
+  scripts/demo_rviz_config.py
   scripts/textured_bathymetry.py
   scripts/rviz_profile.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 
-install(PROGRAMS scripts/record_mission.sh
+install(PROGRAMS scripts/record_mission.sh scripts/demo_taller.sh
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 
