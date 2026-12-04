@@ -17,6 +17,7 @@
 # Environment (defaults): REC_DISPLAY=:5 REC_PORT=11313 REC_SIZE=1920x1080
 #   REC_FPS=30 REC_RATE=0.5 REC_SPEEDUP=1 REC_CRF=14
 #   REC_TAIL=8 (seconds kept after the end)
+#   REC_RVIZ=<file> (RViz config to start from instead of config/PROFILE.rviz)
 
 set -eo pipefail
 
@@ -55,7 +56,8 @@ DISPLAY=$DISP xset s off s noblank -dpms 2>/dev/null || true
 
 # Full-screen RViz configuration for the video: no side panel, no labels.
 CFG="$WORK/record.rviz"
-python3 - "$(rospack find maris_dataviz)/config/$PROFILE.rviz" "$CFG" "$W" "$H" <<'EOF'
+SRC_CFG=${REC_RVIZ:-$(rospack find maris_dataviz)/config/$PROFILE.rviz}
+python3 - "$SRC_CFG" "$CFG" "$W" "$H" <<'EOF'
 import sys, yaml
 src, dst, w, h = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
 c = yaml.safe_load(open(src))

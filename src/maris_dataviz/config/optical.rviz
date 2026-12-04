@@ -8,7 +8,8 @@ Panels:
         - /Mission1/Mission plan1/Namespaces1
         - /Mission1/Mission legs1
         - /Mission1/Mission legs1/Namespaces1
-      Splitter Ratio: 0.6000000238418579
+        - /Camera1
+      Splitter Ratio: 0.36764705181121826
     Tree Height: 802
   - Class: rviz/Time
     Name: Time
@@ -159,13 +160,13 @@ Visualization Manager:
     - Class: rviz/Group
       Displays:
         - Class: rviz/MarkerArray
-          Enabled: false
+          Enabled: true
           Marker Topic: /maris_dataviz/camera/mosaic
           Name: Photo mosaic
           Namespaces:
             camera_mosaic: true
           Queue Size: 200
-          Value: false
+          Value: true
         - Class: rviz/MarkerArray
           Enabled: true
           Marker Topic: /maris_dataviz/camera/footprint
@@ -188,13 +189,13 @@ Visualization Manager:
           Queue Size: 200
           Value: true
         - Class: rviz/MarkerArray
-          Enabled: true
+          Enabled: false
           Marker Topic: /maris_dataviz/textured_bathymetry/mesh
           Name: Textured bathymetry
           Namespaces:
-            textured_bathymetry: true
+            {}
           Queue Size: 200
-          Value: true
+          Value: false
         - Class: rviz/Marker
           Enabled: true
           Marker Topic: /maris_dataviz/multibeam/swath_fan
@@ -263,7 +264,7 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz/Orbit
-      Distance: 97.14208984375
+      Distance: 74.14356231689453
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
@@ -271,9 +272,9 @@ Visualization Manager:
         Value: false
       Field of View: 0.7850000262260437
       Focal Point:
-        X: 0
-        Y: 0
-        Z: 0
+        X: 2.3332443237304688
+        Y: -2.514101266860962
+        Z: 3.6714906692504883
       Focal Shape Fixed Size: false
       Focal Shape Size: 0.05000000074505806
       Invert Z Axis: false

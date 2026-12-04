@@ -107,6 +107,7 @@ Main arguments:
 | `camera` / `sss` / `multibeam` | `true` | Enable each sensor |
 | `textured_bathymetry` | `true` | Texture the bathymetry with the camera images (needs camera and multibeam) |
 | `satellite` | `true` | Aerial orthophoto under the seafloor data (needs internet the first time) |
+| `layers` | `false` | Exploded view: textured bathymetry, bathymetry and camera images stacked in z (`layer_spacing`, `layer_images_gap`, `layer_label_*`) |
 | `camera_side` | `port` | Stereo camera used for projection |
 | `mission_line_width` | `0.25` | Width of the mission legs (m) |
 | `loop` / `pause` | `false` | Loop playback / start paused |
@@ -128,7 +129,8 @@ rosrun maris_dataviz record_mission.sh ~/videos/sss.mp4 sss dataset:=sss duratio
 RViz runs in a nested X server (Xephyr) with its own ROS master, so the
 recording is independent of the desktop. Bags are played at `REC_RATE`
 (default 0.5) and the video is re-timed to `REC_SPEEDUP` times the real mission
-speed (default 1). Other settings: `REC_SIZE` (1920x1080), `REC_FPS` (30), `REC_CRF` (14).
+speed (default 1). Other settings: `REC_SIZE` (1920x1080), `REC_FPS` (30), `REC_CRF` (14),
+`REC_RVIZ` (RViz config to use instead of the profile's).
 
 ```bash
 REC_RATE=1 REC_SPEEDUP=10 rosrun maris_dataviz record_mission.sh ~/videos/sss_x10.mp4 sss dataset:=sss
