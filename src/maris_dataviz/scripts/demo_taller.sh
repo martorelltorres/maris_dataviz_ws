@@ -197,7 +197,9 @@ fill_caches() {
   # The satellite layer is latched: it is received once it has been built.
   ros $port "timeout 300 rostopic echo -n1 /maris_dataviz/satellite/layer/markers[0]/mesh_resource" \
     >/dev/null 2>&1 && ok=1
-  kill -TERM "$pid" 2>/dev/null || true  # (background jobs ignore SIGINT)
+  # $! is the subshell of the background job: stop roslaunch itself
+  # (SIGTERM: background jobs ignore SIGINT).
+  pkill -TERM -f "[r]oslaunch -p $port " 2>/dev/null || true
   wait "$pid" 2>/dev/null || true
   [ $ok = 1 ] || die "satellite layer not ready after 300 s (network?), see $log"
   say "satellite layer cached"

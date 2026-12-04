@@ -26,12 +26,12 @@ affecting the other one:
 |---|---|---|
 | `maris_prepare` | `demo_taller.sh prepare` | 1–5 min (once) |
 | `maris_sim` | `demo_taller.sh start sim` | ~5 s (+ ~30 s until IQUAview is shown) |
-| `maris_replay` | `demo_taller.sh start replay` | ~15–20 s |
+| `maris_replay` | `demo_taller.sh start replay` + `play` | ~15–20 s |
+| `maris_replay_paused` | `demo_taller.sh start replay` | ~15–20 s |
 | `maris_start` | `demo_taller.sh start all` | ~20 s |
 | `maris_play` | `demo_taller.sh play` | immediate (data ~2 s later) |
 | `maris_pause` | `demo_taller.sh pause` | immediate |
 | `maris_restart` | `demo_taller.sh restart` | ~15–20 s |
-| `maris_execute` | `demo_taller.sh execute` | immediate (vehicle moves ~5 s later) |
 | `maris_status` | `demo_taller.sh status` | immediate |
 | `maris_sim_stop` | `demo_taller.sh stop sim` | ~15 s |
 | `maris_replay_stop` | `demo_taller.sh stop replay` | up to ~15 s |
@@ -99,12 +99,9 @@ missions (*Mission > New Mission*) are run the same way.
 It refuses to start if `maris_prepare` has not been run, if the session is
 already running or if port 11311 is in use.
 
-### `maris_execute`
-
-Fallback without IQUAview: enables the thrusters
-(`/sparus2/controller/enable_thrusters`) and starts the mission
-`workshop_demo.xml` (`/sparus2/captain/enable_mission`) directly. Needs
-`maris_sim` running.
+The mission is executed from IQUAview. Emergency fallback without IQUAview
+(no alias): `demo_taller.sh execute` enables the thrusters and starts
+`workshop_demo.xml` directly.
 
 ### `maris_sim_stop`
 
@@ -116,10 +113,15 @@ not affected.
 
 ### `maris_replay`
 
-Starts the replay part in the tmux session `maris_replay`: the replay of the
-Andratx mission at 5x (`RATE`) in RViz, full screen. It fast-forwards to the
-start of the sensor data and waits **paused**; the alias returns when the
-replay is ready.
+Starts the replay part in the tmux session `maris_replay` and plays it: the
+replay of the Andratx mission at 5x (`RATE`) in RViz, full screen. It
+fast-forwards to the start of the sensor data (~15 s) and then plays; the
+layers fill in as the data arrive.
+
+### `maris_replay_paused`
+
+Same as `maris_replay` but waits **paused** at the start of the data, ready
+for the talk; `maris_play` starts it. The view is almost empty until then.
 
 Default view (`PROFILE=layers`, `replay_layers.launch`): the data products of
 the same area stacked in z, from top to bottom:
@@ -155,7 +157,7 @@ Stops the replay and RViz. The simulation is not affected.
 
 ### `maris_start`
 
-`maris_sim` followed by `maris_replay`.
+`maris_sim` followed by `maris_replay_paused` (the setup for the talk).
 
 ### `maris_stop`
 
