@@ -218,46 +218,58 @@ shows the sea surface: the seabed is only visible in clear, shallow water.
 
 ## Workshop demo
 
-`scripts/demo_taller.sh` runs a two-part live demo in a tmux session:
+`scripts/demo_taller.sh` runs a live demo in two independent parts, each in
+its own tmux session and ROS master:
 
-1. **Simulation + IQUAview** (ROS master 11311): the mission executed at sea is
-   loaded in IQUAview and run in the COLA2 simulation of the Sparus II
-   (`cola2_sparus2`, unmodified). The simulation is aligned with the recorded
-   dive: same NED origin, vehicle starting at the surface 15 m before the
-   first waypoint, flat simulated seafloor at the mean depth of the dive.
-2. **Replay** (ROS master 11312): the recorded data of the same mission in
-   RViz, full screen, paused until the presenter starts it.
+- **`sim`: simulation + IQUAview** (master 11311, session `maris_sim`): the
+  COLA2 simulation of the Sparus II (`cola2_sparus2`, unmodified) and
+  IQUAview, with the mission executed at sea loaded on the orthophoto of the
+  area. The simulation is aligned with the recorded dive: same NED origin,
+  vehicle starting at the surface 15 m before the first waypoint, flat
+  simulated seafloor at the mean depth of the dive. Missions of any type
+  can be planned in IQUAview and executed in the simulation.
+- **`replay`: recorded data** (master 11312, session `maris_replay`): the
+  replay of the same mission in RViz, full screen, paused until the
+  presenter starts it. The default view (`PROFILE=layers`) is the layer view
+  of `replay_layers.launch`; `PROFILE=demo` shows the data at true depth on
+  the satellite layer.
 
 Both masters run on `localhost`; no network is needed after `prepare`.
 
 ```bash
 cd ~/maris_dataviz_ws
-src/maris_dataviz/scripts/demo_taller.sh prepare   # once, with network
-src/maris_dataviz/scripts/demo_taller.sh start     # before the talk
-src/maris_dataviz/scripts/demo_taller.sh play      # replay: play / pause / restart
-src/maris_dataviz/scripts/demo_taller.sh stop
+src/maris_dataviz/scripts/demo_taller.sh prepare        # once, with network
+src/maris_dataviz/scripts/demo_taller.sh start          # both parts (or: start sim / start replay)
+src/maris_dataviz/scripts/demo_taller.sh play           # replay: play / pause / restart
+src/maris_dataviz/scripts/demo_taller.sh stop           # both parts (or: stop sim / stop replay)
 ```
 
 | Command | Description |
 |---|---|
 | `prepare` | Exports the mission and simulator parameters, fills the satellite / seafloor caches, writes the orthophoto GeoTIFF, an IQUAview configuration and the full-screen RViz configuration |
-| `start` | Starts the simulation, IQUAview and the paused replay |
+| `start [sim\|replay\|all]` | Starts a part (default both) |
+| `stop [sim\|replay\|all]` | Stops a part (default both) |
 | `execute` | Runs the mission in the simulation without IQUAview (fallback) |
 | `play` / `pause` / `restart` | Controls the replay |
-| `status` / `stop` | Shows / stops everything |
+| `status` | Shows what is running |
 | `record-replay [OUT.mp4]` | Video of the replay of the whole mission in ~`REC_SECONDS` (105 s) |
 | `record-screen [OUT.mp4] [SECONDS]` | Screen recording (e.g. IQUAview during a rehearsal) |
 
 Settings (environment variables): `DATASET` (`optical`) or `MISSION_DIR`,
-`RATE` (5), `START` (0), `PROFILE` (`demo`), `MAX_PARK` (10 s, cap of the
-park steps of the simulated mission), `SCREEN` (`WIDTHxHEIGHT` of the RViz
-window, default the size of `$DISPLAY`).
+`RATE` (5), `START` (0), `PROFILE` (`layers`; or `demo`, `optical`, `full`),
+`MAX_PARK` (10 s, cap of the park steps of the simulated mission), `SCREEN`
+(`WIDTHxHEIGHT` of the RViz window, default the size of `$DISPLAY`).
 
-In IQUAview, connect to the vehicle, enable the thrusters and execute the
-mission `workshop_demo.xml`; the mission file to open and show is
-`~/.ros/maris_dataviz_cache/workshop_demo/mission.xml`. IQUAview runs with
-its own settings in that folder (vehicle at 127.0.0.1, map of the mission
-area), so the user's IQUAview configuration is not modified.
+IQUAview opens a project with the orthophoto and the mission
+(`workshop_demo.xml`). To run it: *Vehicle > Monitor AUV Pose* (connects to
+the simulation), *Vehicle > Enable Thrusters*, *Vehicle > Execute Mission >
+Execute Remote Mission...* and select `workshop_demo.xml`. A mission
+planned or edited in IQUAview (*Mission > New Mission*, or the loaded one) is
+sent and run by selecting its layer and *Vehicle > Execute Mission >
+Transfer and Execute Mission*. IQUAview runs with its own settings in
+`~/.ros/maris_dataviz_cache/workshop_demo/iquaview_home` (vehicle at
+127.0.0.1, missions folder of `cola2_sparus2`, map of the mission area), so
+the user's IQUAview configuration is not modified.
 
 Notes:
 
@@ -267,5 +279,11 @@ Notes:
 - The simulation raises the teleoperation link timeout of the safety
   supervisor (`teleoperation_link_timeout`, 24 h instead of 60 s) so that the
   idle vehicle does not abort before IQUAview connects.
-- The time synchronisation check of IQUAview fails against the local
-  simulator; confirm the dialog to execute anyway.
+- IQUAview checks the clock of the vehicle with `ntpdate -q VEHICLE_IP`.
+  The simulated vehicle shares the clock of the computer, so IQUAview gets an
+  `ntpdate` wrapper that reports a zero offset for 127.0.0.1 (other hosts
+  use the real `ntpdate`).
+- The *Vehicle* indicator of IQUAview stays red: it monitors
+  `iquaview_server` on the vehicle computer, which is not part of the
+  simulation. *Master* (ping to the antenna, set to 127.0.0.1) and *COLA2*
+  (rosbridge) are green.

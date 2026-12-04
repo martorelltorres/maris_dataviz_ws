@@ -4,10 +4,11 @@
 Uses the orthophoto cached by satellite_layer.py for the mission (run the
 replay once with satellite:=true first) and writes it as a GeoTIFF in Web
 Mercator (EPSG:3857), readable by QGIS-based tools such as IQUAview.
-Optionally writes a QGIS project (.qgs) with the orthophoto as its only
-layer, in WGS84 (EPSG:4326).
+Optionally writes a QGIS project (.qgs) in WGS84 (EPSG:4326) with the
+orthophoto and, with --mission, a mission that IQUAview loads with the
+project.
 
-Usage: export_orthophoto.py MISSION_DIR OUT.tif [--project OUT.qgs]
+Usage: export_orthophoto.py MISSION_DIR OUT.tif [--project OUT.qgs [--mission MISSION.xml]]
 """
 
 import argparse
@@ -43,9 +44,10 @@ def write_geotiff(jpg, g, out):
     dst.FlushCache()
 
 
-def write_project(tif, out):
+def write_project(tif, out, mission=None):
     os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
-    from qgis.core import QgsApplication, QgsCoordinateReferenceSystem, QgsProject, QgsRasterLayer
+    from qgis.core import (QgsApplication, QgsCoordinateReferenceSystem, QgsProject, QgsRasterLayer,
+                           QgsVectorLayer)
     app = QgsApplication([], False)
     app.initQgis()
     project = QgsProject.instance()
@@ -54,6 +56,13 @@ def write_project(tif, out):
     if not layer.isValid():
         sys.exit('export_orthophoto: QGIS cannot read %s' % tif)
     project.addMapLayer(layer)
+    if mission:
+        # Placeholder layer: IQUAview replaces a layer with the custom
+        # property mission_xml by the mission it points to.
+        m = QgsVectorLayer('LineString?crs=EPSG:4326', os.path.basename(mission), 'memory')
+        m.setCustomProperty('mission_xml', mission)
+        m.setCustomProperty('visible', True)
+        project.addMapLayer(m)
     ok = project.write(out)
     app.exitQgis()
     if not ok:
@@ -65,6 +74,8 @@ def main():
     p.add_argument('mission_dir')
     p.add_argument('out')
     p.add_argument('--project', default=None, help='also write a QGIS project with the orthophoto')
+    p.add_argument('--mission', default=None,
+                   help='mission XML that IQUAview loads with the project (needs --project)')
     a = p.parse_args()
 
     nav = read_first_messages(main_bag(a.mission_dir), [NAV_TOPIC]).get(NAV_TOPIC)
@@ -76,7 +87,7 @@ def main():
     write_geotiff(os.path.join(os.path.dirname(info), 'ortho.jpg'), g, a.out)
     print('Orthophoto    : %s (%dx%d px, %.2f m/px, EPSG:%d)' % (a.out, g['width'], g['height'], g['res'], g['epsg']))
     if a.project:
-        write_project(os.path.abspath(a.out), a.project)
+        write_project(os.path.abspath(a.out), a.project, a.mission and os.path.abspath(a.mission))
         print('QGIS project  : %s' % a.project)
 
 

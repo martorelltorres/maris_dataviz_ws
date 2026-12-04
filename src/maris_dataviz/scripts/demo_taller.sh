@@ -1,22 +1,26 @@
 #!/usr/bin/env bash
-# Live demo of a recorded Sparus II mission, in a tmux session:
-#   1. COLA2 simulation of the vehicle + IQUAview (ROS master 11311): the
-#      mission executed at sea is loaded and run in the simulator, aligned
-#      with the real dive (same NED origin, start next to the first waypoint).
-#   2. Replay of the recorded data in RViz (ROS master 11312), paused until
-#      `play`.
+# Live demo of a recorded Sparus II mission, in two independent parts:
+#   sim     COLA2 simulation of the vehicle + IQUAview (ROS master 11311,
+#           tmux session maris_sim): the mission executed at sea is loaded in
+#           IQUAview and in the simulator, aligned with the real dive (same
+#           NED origin, start next to the first waypoint). New missions can be
+#           planned in IQUAview and sent to the simulated vehicle.
+#   replay  Replay of the recorded data in RViz (ROS master 11312, tmux
+#           session maris_replay), paused until `play`. Default view: the
+#           data layers stacked in z (textured bathymetry, bathymetry,
+#           backscatter, camera images).
 # Both masters are local (ROS_HOSTNAME=localhost): no network is needed once
 # `prepare` has filled the caches.
 #
 # Usage: demo_taller.sh COMMAND
 #   prepare        export the mission, fill the caches, write the configs
 #                  (run once, with network, before the demo)
-#   start          start simulation, IQUAview and the paused replay
+#   start [PART]   start a part (sim | replay | all, default all)
 #   execute        enable thrusters and run the mission in the simulator
 #                  without IQUAview (fallback)
 #   play | pause   resume / pause the replay
 #   restart        restart the replay from the beginning (paused)
-#   stop           stop everything
+#   stop [PART]    stop a part (sim | replay | all, default all)
 #   status         show what is running
 #   record-replay [OUT.mp4]   recorded video of the replay (plan B)
 #   record-screen [OUT.mp4] [SECONDS]   screen recording, e.g. of IQUAview
@@ -28,7 +32,7 @@ DATASET=${DATASET:-optical}          # sss | optical (ignored if MISSION_DIR is 
 MISSION_DIR=${MISSION_DIR:-}         # folder with the sparus2_*.bag files of a mission
 RATE=${RATE:-5}                      # replay rate
 START=${START:-0}                    # seconds skipped at the start of the bags
-PROFILE=${PROFILE:-demo}             # RViz config: demo | optical | sss | full
+PROFILE=${PROFILE:-layers}           # RViz view: layers (stacked data layers) | demo | optical | full
 MAX_PARK=${MAX_PARK:-10}             # cap of park (wait) steps in the simulated mission, seconds
 MISSION_NAME=${MISSION_NAME:-workshop_demo.xml}
 VEHICLE_PACKAGE=${VEHICLE_PACKAGE:-cola2_sparus2}
@@ -39,7 +43,8 @@ SCREEN=${SCREEN:-}                   # WIDTHxHEIGHT of the RViz window (default:
 REC_SECONDS=${REC_SECONDS:-105}      # target length of the plan B replay video
 SIM_PORT=11311
 REPLAY_PORT=11312
-SESSION=maris_demo
+SIM_SESSION=maris_sim
+REPLAY_SESSION=maris_replay
 
 set -eo pipefail
 WS=$(cd "$(dirname "$(readlink -f "$0")")/../../.." && pwd)
@@ -67,10 +72,11 @@ ros() {  # ros PORT COMMAND...: run a command against one of the local masters
   clean_env ROS_MASTER_URI="http://localhost:$port" bash --norc --noprofile -c \
     "source '$WS/devel/setup.bash' && $*"
 }
-window() {  # window NAME PORT COMMAND: run a command in a tmux window
-  local name=$1 port=$2 cmd=$3
+window() {  # window SESSION NAME PORT COMMAND: run a command in a tmux window
+  local session=$1 name=$2 port=$3 cmd=$4
   local line="source '$WS/devel/setup.bash' && $cmd; echo; echo '[$name exited, Enter to close]'; read -r"
-  tmux new-window -d -t "$SESSION" -n "$name" \
+  tmux has-session -t "$session" 2>/dev/null || tmux new-session -d -s "$session" -n control
+  tmux new-window -d -t "$session" -n "$name" \
     "env -i HOME='$HOME' USER='$USER' PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin TERM=xterm-256color \
      DISPLAY='${DISPLAY:-:0}' XAUTHORITY='${XAUTHORITY:-$HOME/.Xauthority}' LANG='${LANG:-C.UTF-8}' \
      ROS_HOSTNAME=localhost ROS_MASTER_URI=http://localhost:$port DISABLE_ROS1_EOL_WARNINGS=1 \
@@ -99,7 +105,9 @@ rviz_config() {  # full-screen RViz config for the current screen
 }
 
 replay_cmd() {
-  echo "roslaunch -p $REPLAY_PORT maris_dataviz replay_mission.launch mission_dir:='$MISSION_DIR' \
+  local launch=replay_mission.launch
+  [ "$PROFILE" = layers ] && launch=replay_layers.launch
+  echo "roslaunch -p $REPLAY_PORT maris_dataviz $launch mission_dir:='$MISSION_DIR' \
         rate:=$RATE start:=$START pause:=true rviz_config:='$CACHE/demo.rviz'"
 }
 
@@ -111,13 +119,13 @@ pause_service() {
 # data) has opened its bags and waits paused; the pause service of the
 # fast-forward phase must not be used.
 replay_ready() {
-  tmux capture-pane -p -J -S -3000 -t "$SESSION:replay" 2>/dev/null \
+  tmux capture-pane -p -J -S -3000 -t "$REPLAY_SESSION:replay" 2>/dev/null \
     | awk '/play_mission: playing/ {p = 1} p && /Hit space to toggle paused/ {r = 1} END {exit !r}'
 }
 wait_replay() {
   local t0=$SECONDS
   for _ in $(seq 240); do replay_ready && return 0; sleep 1; done
-  die "the replay is not ready after $((SECONDS - t0)) s (tmux attach -t $SESSION)"
+  die "the replay is not ready after $((SECONDS - t0)) s (tmux attach -t $REPLAY_SESSION)"
 }
 
 # ---------------------------------------------------------------- prepare
@@ -136,6 +144,21 @@ iquaview_home() {
   if [ -d "$HOME/.iquaview/default" ] && [ ! -d "$IQ_HOME/.iquaview/default" ]; then
     cp -a "$HOME/.iquaview/default" "$IQ_HOME/.iquaview/"
   fi
+  chmod -R u+w "$IQ_HOME/.iquaview"
+  # IQUAview checks the clock of the vehicle with `ntpdate -q VEHICLE_IP`.
+  # The simulated vehicle runs on this computer (same clock): answer a zero
+  # offset for it and use the real ntpdate for any other host.
+  mkdir -p "$IQ_HOME/bin"
+  cat > "$IQ_HOME/bin/ntpdate" <<'NTP'
+#!/bin/sh
+case "$*" in
+  "-q 127.0.0.1"|"-q localhost")
+    echo "server 127.0.0.1, stratum 1, offset 0.000000, delay 0.00000"
+    echo "$(date '+%e %b %H:%M:%S') ntpdate[$$]: adjust time server 127.0.0.1 offset 0.000000 sec" ;;
+  *) exec /usr/sbin/ntpdate "$@" ;;
+esac
+NTP
+  chmod +x "$IQ_HOME/bin/ntpdate"
   sed -e "s|<vehicle_ip>[^<]*</vehicle_ip>|<vehicle_ip>127.0.0.1</vehicle_ip>|" \
       -e "s|<user>[^<]*</user>|<user>$USER</user>|" \
       -e "s|<remote_vehicle_package>[^<]*</remote_vehicle_package>|<remote_vehicle_package>$vpkg</remote_vehicle_package>|" \
@@ -147,7 +170,8 @@ src, dst, cfg_dir, auv, sim, project = sys.argv[1:]
 c = yaml.safe_load(open(src))
 nav = yaml.safe_load(open(sim))['navigator']
 c.update({'configs_path': cfg_dir, 'last_auv_config_xml': auv, 'last_open_project': project,
-          'map_latitude': nav['ned_latitude'], 'map_longitude': nav['ned_longitude']})
+          'map_latitude': nav['ned_latitude'], 'map_longitude': nav['ned_longitude'],
+          'master_antenna_ip': '127.0.0.1'})  # "Master" indicator: no antenna in simulation
 yaml.safe_dump(c, open(dst, 'w'), sort_keys=False)
 EOF
   # SFTP from IQUAview to the local "vehicle" needs a known host key.
@@ -199,56 +223,82 @@ cmd_prepare() {
   say "mission copied to $missions/$MISSION_NAME"
 
   fill_caches
-  mkdir -p "$IQ_HOME"
+  # Mission loaded by IQUAview with its project (a copy: edits in IQUAview
+  # do not change the exported mission).
+  mkdir -p "$IQ_HOME/missions"
+  cp "$CACHE/mission.xml" "$IQ_HOME/missions/$MISSION_NAME"
   ros 0 "rosrun maris_dataviz export_orthophoto.py '$MISSION_DIR' '$CACHE/orthophoto.tif' \
-         --project '$IQ_HOME/workshop.qgs'" 2>/dev/null | sed 's/^/  /'
+         --project '$IQ_HOME/workshop.qgs' --mission '$IQ_HOME/missions/$MISSION_NAME'" 2>/dev/null \
+    | sed 's/^/  /'
   iquaview_home
   say "RViz config: $(rviz_config) ($(screen_size))"
   say "ready. Mission file for IQUAview: $CACHE/mission.xml"
 }
 
 # ---------------------------------------------------------------- start/stop
-cmd_start() {
+running() { tmux has-session -t "$1" 2>/dev/null; }
+
+start_sim() {
   [ -f "$CACHE/sim_params.yaml" ] && [ -f "$IQ_HOME/.iquaview/app.config" ] || die "run '$0 prepare' first"
-  tmux has-session -t "$SESSION" 2>/dev/null && die "already running (tmux attach -t $SESSION, or '$0 stop')"
+  running "$SIM_SESSION" && die "sim already running (tmux attach -t $SIM_SESSION, or '$0 stop sim')"
   port_open $SIM_PORT && die "a ROS master is already running on port $SIM_PORT"
+  local t0=$SECONDS
+  window "$SIM_SESSION" sim $SIM_PORT "roslaunch -p $SIM_PORT maris_dataviz demo_sim.launch \
+    vehicle_package:=$VEHICLE_PACKAGE sim_params:='$CACHE/sim_params.yaml'"
+  wait_for 60 "rosbridge (port 9091)" port_open 9091
+  window "$SIM_SESSION" iquaview $SIM_PORT "cd '$IQUAVIEW_DIR' && HOME='$IQ_HOME' PYTHONUSERBASE='$HOME/.local' \
+    PATH='$IQ_HOME/bin':/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    python3 -u iquaview/src/__main__.py"
+  say "sim started in $((SECONDS - t0)) s (tmux attach -t $SIM_SESSION)"
+  say "IQUAview: mission '$MISSION_NAME' loaded; connect, enable thrusters, Execute"
+  say "  fallback without IQUAview: '$0 execute'"
+}
+
+start_replay() {
+  [ -d "$MISSION_DIR" ] || die "mission folder not found: $MISSION_DIR"
+  running "$REPLAY_SESSION" && die "replay already running (tmux attach -t $REPLAY_SESSION, or '$0 stop replay')"
   port_open $REPLAY_PORT && die "a ROS master is already running on port $REPLAY_PORT"
   local t0=$SECONDS
+  mkdir -p "$CACHE"
   rviz_config >/dev/null
-  tmux new-session -d -s "$SESSION" -n control
-  window sim $SIM_PORT "roslaunch -p $SIM_PORT maris_dataviz demo_sim.launch \
-    vehicle_package:=$VEHICLE_PACKAGE sim_params:='$CACHE/sim_params.yaml'"
-  window replay $REPLAY_PORT "$(replay_cmd)"
-  wait_for 60 "rosbridge (port 9091)" port_open 9091
-  window iquaview $SIM_PORT "cd '$IQUAVIEW_DIR' && HOME='$IQ_HOME' PYTHONUSERBASE='$HOME/.local' \
-    python3 -u iquaview/src/__main__.py"
+  window "$REPLAY_SESSION" replay $REPLAY_PORT "$(replay_cmd)"
   say "waiting for the replay to reach the data"
   wait_replay
-  say "started in $((SECONDS - t0)) s (tmux attach -t $SESSION)"
-  say "IQUAview: connect, enable thrusters, Mission > Execute '$MISSION_NAME'"
-  say "  (mission file to show: $CACHE/mission.xml); fallback: '$0 execute'"
-  say "replay paused: '$0 play'"
+  say "replay started in $((SECONDS - t0)) s, paused: '$0 play' (tmux attach -t $REPLAY_SESSION)"
+}
+
+stop_session() {  # stop_session SESSION PORT
+  if running "$1"; then
+    for w in $(tmux list-windows -t "$1" -F '#W'); do tmux send-keys -t "$1:$w" C-c 2>/dev/null || true; done
+    for _ in $(seq 15); do pgrep -f "[r]oslaunch -p $2 " >/dev/null || break; sleep 1; done
+    tmux kill-session -t "$1"
+  fi
+  pkill -f "[r]oslaunch -p $2 " 2>/dev/null || true
+}
+
+part() {  # part ARG: validated part name
+  case "${1:-all}" in sim|replay|all) echo "${1:-all}" ;; *) die "unknown part '$1' (sim | replay | all)" ;; esac
+}
+
+cmd_start() {
+  local p; p=$(part "$1")
+  [ "$p" = replay ] || start_sim
+  [ "$p" = sim ] || start_replay
 }
 
 cmd_stop() {
-  if tmux has-session -t "$SESSION" 2>/dev/null; then
-    for w in iquaview replay sim; do tmux send-keys -t "$SESSION:$w" C-c 2>/dev/null || true; done
-    for _ in $(seq 15); do
-      pgrep -f "[r]oslaunch -p ($SIM_PORT|$REPLAY_PORT) " >/dev/null || break
-      sleep 1
-    done
-    tmux kill-session -t "$SESSION"
-  fi
-  pkill -f "[r]oslaunch -p ($SIM_PORT|$REPLAY_PORT) " 2>/dev/null || true
-  say "stopped"
+  local p; p=$(part "$1")
+  if [ "$p" != replay ]; then stop_session "$SIM_SESSION" $SIM_PORT; pkill -f "[i]quaview/src/__main__.py" 2>/dev/null || true; say "sim stopped"; fi
+  if [ "$p" != sim ]; then stop_session "$REPLAY_SESSION" $REPLAY_PORT; say "replay stopped"; fi
 }
 
 cmd_restart() {
-  tmux has-session -t "$SESSION" 2>/dev/null || die "not running ('$0 start')"
-  tmux send-keys -t "$SESSION:replay" C-c 2>/dev/null || true
+  running "$REPLAY_SESSION" || die "replay not running ('$0 start replay')"
+  tmux send-keys -t "$REPLAY_SESSION:replay" C-c 2>/dev/null || true
   for _ in $(seq 15); do pgrep -f "[r]oslaunch -p $REPLAY_PORT " >/dev/null || break; sleep 1; done
-  tmux kill-window -t "$SESSION:replay" 2>/dev/null || true
-  window replay $REPLAY_PORT "$(replay_cmd)"
+  tmux kill-window -t "$REPLAY_SESSION:replay" 2>/dev/null || true
+  rviz_config >/dev/null
+  window "$REPLAY_SESSION" replay $REPLAY_PORT "$(replay_cmd)"
   say "waiting for the replay to reach the data"
   wait_replay
   say "replay restarted (paused)"
@@ -269,7 +319,9 @@ cmd_execute() {
 }
 
 cmd_status() {
-  tmux list-windows -t "$SESSION" 2>/dev/null || say "tmux session $SESSION not running"
+  for t in "$SIM_SESSION" "$REPLAY_SESSION"; do
+    running "$t" && say "tmux $t: $(tmux list-windows -t "$t" -F '#W' | tr '\n' ' ')" || say "tmux $t: not running"
+  done
   for p in $SIM_PORT $REPLAY_PORT; do
     if port_open "$p"; then say "master $p: $(ros "$p" 'rosnode list 2>/dev/null | wc -l') nodes"
     else say "master $p: down"; fi
@@ -289,7 +341,7 @@ cmd_record_replay() {
   ros 0 "python3 '$WS/src/maris_dataviz/scripts/demo_rviz_config.py' \
          '$WS/src/maris_dataviz/config/$PROFILE.rviz' '$CACHE/record.rviz' 1920 1080" 2>/dev/null
   ros 0 "REC_RVIZ='$CACHE/record.rviz' REC_SPEEDUP=$speedup REC_CRF=\${REC_CRF:-26} \
-         REC_RATE=\${REC_RATE:-2} '$WS/src/maris_dataviz/scripts/record_mission.sh' '$out' optical \
+         REC_RATE=\${REC_RATE:-2} '$WS/src/maris_dataviz/scripts/record_mission.sh' '$out' $PROFILE \
          mission_dir:='$MISSION_DIR'"
   ffprobe -v error -show_entries format=duration,size -of default=nw=1 "$out" | sed 's/^/  /'
 }
@@ -307,8 +359,8 @@ cmd_record_screen() {
 
 case "${1:-}" in
   prepare) cmd_prepare ;;
-  start) cmd_start ;;
-  stop) cmd_stop ;;
+  start) cmd_start "${2:-}" ;;
+  stop) cmd_stop "${2:-}" ;;
   restart) cmd_restart ;;
   play) cmd_pause false ;;
   pause) cmd_pause true ;;
@@ -316,5 +368,5 @@ case "${1:-}" in
   status) cmd_status ;;
   record-replay) cmd_record_replay "${2:-}" ;;
   record-screen) cmd_record_screen "${2:-}" "${3:-}" ;;
-  *) sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  *) sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac
