@@ -2,6 +2,9 @@
 
 Script: `src/maris_dataviz/scripts/demo_taller.sh` (see README, "Workshop demo").
 `D=~/maris_dataviz_ws/src/maris_dataviz/scripts/demo_taller.sh`
+Aliases (`scripts/demo_aliases.bash`): `maris_sim`, `maris_replay`, `maris_start`,
+`maris_play`, `maris_pause`, `maris_restart`, `maris_execute`, `maris_status`,
+`maris_sim_stop`, `maris_replay_stop`, `maris_stop` (= `$D start sim`, ...).
 
 ## Days before (with network)
 

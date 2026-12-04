@@ -244,6 +244,13 @@ src/maris_dataviz/scripts/demo_taller.sh play           # replay: play / pause /
 src/maris_dataviz/scripts/demo_taller.sh stop           # both parts (or: stop sim / stop replay)
 ```
 
+Shell aliases for every command (`maris_sim`, `maris_replay`, `maris_play`,
+...; list in the file header):
+
+```bash
+echo 'source ~/maris_dataviz_ws/src/maris_dataviz/scripts/demo_aliases.bash' >> ~/.bashrc
+```
+
 | Command | Description |
 |---|---|
 | `prepare` | Exports the mission and simulator parameters, fills the satellite / seafloor caches, writes the orthophoto GeoTIFF, an IQUAview configuration and the full-screen RViz configuration |
