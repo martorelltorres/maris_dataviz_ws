@@ -156,7 +156,7 @@ rosrun maris_dataviz record_mission.sh ~/videos/sss.mp4 sss dataset:=sss duratio
 RViz runs in a nested X server (Xephyr) with its own ROS master, so the
 recording is independent of the desktop. Bags are played at `REC_RATE`
 (default 0.5) and the video is re-timed to `REC_SPEEDUP` times the real mission
-speed (default 1). Other settings: `REC_SIZE` (1920x1080), `REC_FPS` (30), `REC_CRF` (14),
+speed (default 1). Other settings: `REC_SIZE` (1920x1080), `REC_SCALE` (height of the final video, default `REC_SIZE`), `REC_FPS` (30), `REC_CRF` (14),
 `REC_RVIZ` (RViz config to use instead of the profile's), `REC_LAUNCH`
 (launch file; `replay_layers.launch` for the `layers` profile,
 `replay_mission.launch` otherwise).

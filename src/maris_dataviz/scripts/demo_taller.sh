@@ -340,7 +340,7 @@ cmd_record_replay() {
   mkdir -p "$CACHE"
   ros 0 "python3 '$WS/src/maris_dataviz/scripts/demo_rviz_config.py' \
          '$WS/src/maris_dataviz/config/$PROFILE.rviz' '$CACHE/record.rviz' 1920 1080" 2>/dev/null
-  ros 0 "REC_RVIZ='$CACHE/record.rviz' REC_SPEEDUP=$speedup REC_CRF=\${REC_CRF:-26} \
+  ros 0 "REC_RVIZ='$CACHE/record.rviz' REC_SPEEDUP=$speedup REC_CRF=\${REC_CRF:-30} REC_SCALE=\${REC_SCALE:-720} \
          REC_RATE=\${REC_RATE:-2} '$WS/src/maris_dataviz/scripts/record_mission.sh' '$out' $PROFILE \
          mission_dir:='$MISSION_DIR'"
   ffprobe -v error -show_entries format=duration,size -of default=nw=1 "$out" | sed 's/^/  /'

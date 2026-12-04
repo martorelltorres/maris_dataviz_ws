@@ -17,6 +17,7 @@
 # Environment (defaults): REC_DISPLAY=:5 REC_PORT=11313 REC_SIZE=1920x1080
 #   REC_FPS=30 REC_RATE=0.5 REC_SPEEDUP=1 REC_CRF=14
 #   REC_TAIL=8 (seconds kept after the end)
+#   REC_SCALE=<height> (scale the final video, e.g. 720; default REC_SIZE)
 #   REC_RVIZ=<file> (RViz config to start from instead of config/PROFILE.rviz)
 #   REC_LAUNCH=<file> (launch file of maris_dataviz; default replay_layers.launch
 #   for the layers profile, replay_mission.launch otherwise)
@@ -32,6 +33,7 @@ RATE=${REC_RATE:-0.5}
 SPEEDUP=${REC_SPEEDUP:-1}
 CRF=${REC_CRF:-14}
 TAIL=${REC_TAIL:-8}
+SCALE=${REC_SCALE:+,scale=-2:$REC_SCALE}
 W=${SIZE%x*}; H=${SIZE#*x}
 
 WORK=$(mktemp -d)
@@ -49,12 +51,13 @@ trap cleanup EXIT
 
 # Nested X server (software OpenGL through Mesa).
 if ! DISPLAY=$DISP xset q >/dev/null 2>&1; then
-  Xephyr "$DISP" -screen "$SIZE" -br -ac -nolisten tcp >"$WORK/xephyr.log" 2>&1 &
+  Xephyr "$DISP" -s 0 -screen "$SIZE" -br -ac -nolisten tcp >"$WORK/xephyr.log" 2>&1 &
   PIDS+=($!)
   sleep 2
 fi
 # Disable screen blanking (the default X screensaver blanks after 10 min).
-DISPLAY=$DISP xset s off s noblank -dpms 2>/dev/null || true
+DISPLAY=$DISP xset s off 2>/dev/null || true
+DISPLAY=$DISP xset s noblank 2>/dev/null || true
 
 # Full-screen RViz configuration for the video: no side panel, no labels.
 CFG="$WORK/record.rviz"
@@ -98,7 +101,7 @@ kill -INT "$LAUNCH" 2>/dev/null || true
 
 echo "record_mission: encoding final video"
 SPEED=$(python3 -c "print(float('$SPEEDUP') / float('$RATE'))")
-ffmpeg -hide_banner -loglevel error -y -i "$RAW" -vf "setpts=PTS/$SPEED" -r "$FPS" \
+ffmpeg -hide_banner -loglevel error -y -i "$RAW" -vf "setpts=PTS/$SPEED$SCALE" -r "$FPS" \
   -c:v libx264 -preset slow -crf "$CRF" -pix_fmt yuv420p -movflags +faststart "$OUT"
 rm -f "$RAW"
 echo "record_mission: done -> $OUT ($(du -h "$OUT" | cut -f1))"
