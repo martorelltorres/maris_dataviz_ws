@@ -18,6 +18,7 @@ catkin_install_python(PROGRAMS
   scripts/export_mission.py
   scripts/export_orthophoto.py
   scripts/demo_rviz_config.py
+  scripts/replay_keys.py
   scripts/textured_bathymetry.py
   scripts/rviz_profile.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}

@@ -49,7 +49,8 @@ replay), `maris_play`, `maris_pause`, `maris_restart`, `maris_status`,
 
 ## Demo 2: replay (3 min)
 
-1. `$D play` (data appear ~2 s later). `$D pause` / `$D play` to comment.
+1. Click once on RViz, then **Space** (or Enter) to play / pause; or
+   `maris_play` / `maris_pause`. Data appear ~2 s after playing.
 2. Layers, top to bottom: bathymetry + images (fusion), multibeam bathymetry,
    multibeam backscatter, camera images; camera image on the right.
 - `$D restart` returns to the start of the data (paused; wait for `replay restarted`).

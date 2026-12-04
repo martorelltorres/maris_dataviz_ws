@@ -18,7 +18,7 @@
 #   start [PART]   start a part (sim | replay | all, default all)
 #   execute        enable thrusters and run the mission in the simulator
 #                  without IQUAview (fallback)
-#   play | pause   resume / pause the replay
+#   play | pause   resume / pause the replay (or Space / Enter in the RViz window)
 #   restart        restart the replay from the beginning (paused)
 #   stop [PART]    stop a part (sim | replay | all, default all)
 #   status         show what is running
@@ -50,6 +50,7 @@ set -eo pipefail
 WS=$(cd "$(dirname "$(readlink -f "$0")")/../../.." && pwd)
 CACHE=$HOME/.ros/maris_dataviz_cache/workshop_demo
 IQ_HOME=$CACHE/iquaview_home
+STATE=$CACHE/replay_state            # paused | playing (absent while the replay is not ready)
 IQUAVIEW_DIR=${IQUAVIEW_DIR:-$WS/src/sparus2_stack/iquaview}
 case "$DATASET" in
   sss) DEFAULT_DIR=$WS/bagfiles/cabrera/2025_10_28/10_56_48 ;;
@@ -262,11 +263,15 @@ start_replay() {
   port_open $REPLAY_PORT && die "a ROS master is already running on port $REPLAY_PORT"
   local t0=$SECONDS
   mkdir -p "$CACHE"
+  rm -f "$STATE"
   rviz_config >/dev/null
   window "$REPLAY_SESSION" replay $REPLAY_PORT "$(replay_cmd)"
+  # Space / Enter in the RViz window toggle pause.
+  window "$REPLAY_SESSION" keys $REPLAY_PORT "rosrun maris_dataviz replay_keys.py '$STATE'"
   say "waiting for the replay to reach the data"
   wait_replay
-  say "replay started in $((SECONDS - t0)) s, paused: '$0 play' (tmux attach -t $REPLAY_SESSION)"
+  echo paused > "$STATE"
+  say "replay started in $((SECONDS - t0)) s, paused ('$0 play', or Space / Enter in RViz)"
 }
 
 stop_session() {  # stop_session SESSION PORT
@@ -291,11 +296,14 @@ cmd_start() {
 cmd_stop() {
   local p; p=$(part "$1")
   if [ "$p" != replay ]; then stop_session "$SIM_SESSION" $SIM_PORT; pkill -f "[i]quaview/src/__main__.py" 2>/dev/null || true; say "sim stopped"; fi
-  if [ "$p" != sim ]; then stop_session "$REPLAY_SESSION" $REPLAY_PORT; say "replay stopped"; fi
+  if [ "$p" != sim ]; then
+    stop_session "$REPLAY_SESSION" $REPLAY_PORT; rm -f "$STATE"; say "replay stopped"
+  fi
 }
 
 cmd_restart() {
   running "$REPLAY_SESSION" || die "replay not running ('$0 start replay')"
+  rm -f "$STATE"
   tmux send-keys -t "$REPLAY_SESSION:replay" C-c 2>/dev/null || true
   for _ in $(seq 15); do pgrep -f "[r]oslaunch -p $REPLAY_PORT " >/dev/null || break; sleep 1; done
   tmux kill-window -t "$REPLAY_SESSION:replay" 2>/dev/null || true
@@ -303,6 +311,7 @@ cmd_restart() {
   window "$REPLAY_SESSION" replay $REPLAY_PORT "$(replay_cmd)"
   say "waiting for the replay to reach the data"
   wait_replay
+  echo paused > "$STATE"
   say "replay restarted (paused)"
 }
 
@@ -312,6 +321,7 @@ cmd_pause() {  # cmd_pause true|false
   srv=$(pause_service)
   [ -n "$srv" ] || die "replay player not found (playback finished? '$0 restart')"
   ros "$REPLAY_PORT" "rosservice call $srv 'data: $1'" >/dev/null
+  if [ "$1" = true ]; then echo paused > "$STATE"; else echo playing > "$STATE"; fi
   say "replay $([ "$1" = true ] && echo paused || echo playing)"
 }
 

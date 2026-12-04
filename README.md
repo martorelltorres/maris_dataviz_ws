@@ -257,7 +257,7 @@ echo 'source ~/maris_dataviz_ws/src/maris_dataviz/scripts/demo_aliases.bash' >> 
 | `start [sim\|replay\|all]` | Starts a part (default both) |
 | `stop [sim\|replay\|all]` | Stops a part (default both) |
 | `execute` | Runs the mission in the simulation without IQUAview (fallback) |
-| `play` / `pause` / `restart` | Controls the replay |
+| `play` / `pause` / `restart` | Controls the replay (Space / Enter in the RViz window also toggle pause) |
 | `status` | Shows what is running |
 | `record-replay [OUT.mp4]` | Video of the replay of the whole mission in ~`REC_SECONDS` (105 s) |
 | `record-screen [OUT.mp4] [SECONDS]` | Screen recording (e.g. IQUAview during a rehearsal) |

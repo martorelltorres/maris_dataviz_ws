@@ -137,6 +137,14 @@ depth on the satellite orthophoto.
 
 It refuses to start if the session is already running or port 11312 is in use.
 
+### Space / Enter in RViz
+
+While the RViz window has the focus (click on it once), **Space** or
+**Enter** toggles the replay between paused and playing, like
+`maris_play` / `maris_pause`. The keys are captured only in the RViz window
+(window `keys` of the `maris_replay` session, `replay_keys.py`); in IQUAview
+or any other window they work as usual.
+
 ### `maris_play` / `maris_pause`
 
 Resume / pause the replay (service `pause_playback` of the player). The data
@@ -170,7 +178,7 @@ master and whether rosbridge is up. Example with everything running:
 
 ```
 demo_taller: tmux maris_sim: control sim iquaview
-demo_taller: tmux maris_replay: control replay
+demo_taller: tmux maris_replay: control replay keys
 demo_taller: master 11311: <N> nodes
 demo_taller: master 11312: <N> nodes
 demo_taller: rosbridge: up
