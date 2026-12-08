@@ -292,6 +292,18 @@ Visualization Manager:
     Transport Hint: raw
     Unreliable: false
     Value: true
+  - Class: rviz/Image
+    Enabled: true
+    Image Topic: /maris_dataviz/stats/image
+    Max Value: 1
+    Median window: 5
+    Min Value: 0
+    Name: Mission data
+    Normalize Range: false
+    Queue Size: 2
+    Transport Hint: raw
+    Unreliable: false
+    Value: true
   Enabled: true
   Global Options:
     Background Color: 8; 22; 38

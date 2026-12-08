@@ -45,6 +45,9 @@
   <arg name="layer_label_size" default="4.0" doc="Layer labels text height (m)"/>
   <arg name="satellite" default="true"
        doc="Show an aerial orthophoto (PNOA by default; downloaded once, needs internet) under the seafloor data"/>
+  <arg name="stats" default="true" doc="Panel with the mission data (image topic maris_dataviz/stats/image)"/>
+  <arg name="stats_width" default="640" doc="Size in px of the mission data panel"/>
+  <arg name="stats_height" default="470"/>
   <arg name="rviz" default="true"/>
   <arg name="profile" default="auto"
        doc="RViz layout: auto (detected from the bags), sss, optical (camera + multibeam) or full"/>
@@ -136,6 +139,14 @@
           - {name: backscatter, topic: multibeam/backscatter, z: -$(arg layer_spacing_2), label: "Multibeam backscatter"}
           - {name: images, topic: camera/mosaic, z: -$(arg layer_spacing_3), label: "Camera images"}
       </rosparam>
+    </node>
+
+    <!-- Mission data (area mapped, images, soundings...) as an image -->
+    <node if="$(arg stats)" pkg="maris_dataviz" type="stats_panel.py" name="stats" output="screen">
+      <param name="width" value="$(arg stats_width)"/>
+      <param name="height" value="$(arg stats_height)"/>
+      <remap from="multibeam" to="/sparus2/norbit_wbms_multibeam/multibeam_scan"/>
+      <remap from="sss_pings" to="/sparus2/marinesonic_scoutmkii_sidescan/raw_data/port"/>
     </node>
   </group>
 
