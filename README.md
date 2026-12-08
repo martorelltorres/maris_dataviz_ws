@@ -138,6 +138,7 @@ Main arguments:
 | `camera_side` | `port` | Stereo camera used for projection |
 | `mission_line_width` | `0.25` | Width of the mission legs (m) |
 | `loop` / `pause` | `false` | Loop playback / start paused |
+| `stats` | `true` | Panel with the mission data, image topic `/maris_dataviz/stats/image` (`stats_width` × `stats_height`, 640 × 470 px) |
 
 Pause and resume:
 
@@ -232,7 +233,10 @@ its own tmux session and ROS master:
   replay of the same mission in RViz, full screen, paused until the
   presenter starts it. The default view (`PROFILE=layers`) is the layer view
   of `replay_layers.launch`; `PROFILE=demo` shows the data at true depth on
-  the satellite layer.
+  the satellite layer. `DATASET=sss` (Cabrera) or `DATASET=wrecks` (Portopí
+  shipwrecks) with `PROFILE=sss` replay a side-scan survey. A panel shows
+  the mission data (time, distance, depth, area mapped, images, soundings,
+  pings) as the replay advances.
 
 Both masters run on `localhost`; no network is needed after `prepare`.
 
@@ -244,7 +248,7 @@ src/maris_dataviz/scripts/demo_taller.sh play           # replay: play / pause /
 src/maris_dataviz/scripts/demo_taller.sh stop           # both parts (or: stop sim / stop replay)
 ```
 
-Shell aliases for every command (`maris_sim`, `maris_replay`, `maris_play`,
+Shell aliases for every command (`maris_sim`, `maris_replay_layers`, `maris_play`,
 ...; described in `docs/demo_aliases.md`):
 
 ```bash
@@ -253,20 +257,23 @@ echo 'source ~/maris_dataviz_ws/src/maris_dataviz/scripts/demo_aliases.bash' >> 
 
 | Command | Description |
 |---|---|
-| `prepare` | Exports the mission and simulator parameters, fills the satellite / seafloor caches, writes the orthophoto GeoTIFF, an IQUAview configuration and the full-screen RViz configuration |
+| `prepare` | Exports the mission and simulator parameters, fills the satellite / seafloor caches, writes the orthophoto GeoTIFF, the offline base map, an IQUAview configuration and the full-screen RViz configuration |
 | `start [sim\|replay\|all]` | Starts a part (default both) |
 | `stop [sim\|replay\|all]` | Stops a part (default both) |
 | `execute` | Runs the mission in the simulation without IQUAview (fallback) |
-| `play` / `pause` / `restart` | Controls the replay (Space / Enter in the RViz window also toggle pause) |
+| `play` / `pause` / `restart` | Controls the replay (Space / Enter in the RViz window also toggle pause, F11 full screen) |
 | `status` | Shows what is running |
 | `record-replay [OUT.mp4]` | Video of the replay of the whole mission in ~`REC_SECONDS` (105 s) |
 | `record-screen [OUT.mp4] [SECONDS]` | Screen recording (e.g. IQUAview during a rehearsal) |
 
-Settings (environment variables): `DATASET` (`optical`) or `MISSION_DIR`,
-`RATE` (5), `START` (0), `PROFILE` (`layers`; or `demo`, `optical`, `full`),
+Settings (environment variables): `DATASET` (`optical`; `sss`, `wrecks`) or `MISSION_DIR`,
+`RATE` (5), `START` (0; 180 with `wrecks`), `PROFILE` (`layers`; or `demo`, `optical`, `full`),
 `MAX_PARK` (10 s, cap of the park steps of the simulated mission), `SCREEN`
 (`WIDTHxHEIGHT` of the RViz window, default the size of `$DISPLAY`),
-`IMAGE_FRACTION` (width of the camera image panel: 0.28 with `layers`, 0.34 otherwise).
+`IMAGE_FRACTION` (width of the image panels: 0.28 with `layers`, 0.34 otherwise),
+`FULLSCREEN` (1: RViz full screen without tool bar), `BASEMAP` (1: offline
+aerial base map of Mallorca and Cabrera in the IQUAview project, built by
+`export_basemap.py`) and `BASEMAP_ZOOM` (15).
 
 IQUAview opens a project with the orthophoto and the mission
 (`workshop_demo.xml`). To run it: *Vehicle > Monitor AUV Pose* (connects to

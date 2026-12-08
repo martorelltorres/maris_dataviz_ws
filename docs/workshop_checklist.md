@@ -3,7 +3,8 @@
 Script: `src/maris_dataviz/scripts/demo_taller.sh` (see README, "Workshop demo").
 `D=~/maris_dataviz_ws/src/maris_dataviz/scripts/demo_taller.sh`
 Aliases (`scripts/demo_aliases.bash`, see `docs/demo_aliases.md`): `maris_sim`,
-`maris_replay` (starts playing), `maris_replay_paused`, `maris_start` (sim + paused
+`maris_replay_layers` (starts playing), `maris_replay_paused`,
+`maris_replay_sss [cabrera|barcos]`, `maris_start` (sim + paused
 replay), `maris_play`, `maris_pause`, `maris_restart`, `maris_status`,
 `maris_sim_stop`, `maris_replay_stop`, `maris_stop`.
 
@@ -25,7 +26,9 @@ replay), `maris_play`, `maris_pause`, `maris_restart`, `maris_status`,
 ## At the venue (no network needed)
 
 - [ ] Projector connected and resolution set **before** `start`
-      (the RViz window is sized to the screen; or `SCREEN=1280x720 $D start`).
+      (the RViz window is sized to the screen; or `SCREEN=1280x720 $D start`;
+      with an extended desktop, always `SCREEN=` the projector size).
+- [ ] RViz full screen (F11 toggles it).
 - [ ] Screen blanking and notifications off.
 - [ ] `$D start` (~20 s until `replay started`). `$D status`: both masters up, rosbridge up.
       Each part can also be started / stopped alone: `$D start sim`, `$D stop replay`, ...
@@ -53,7 +56,10 @@ replay), `maris_play`, `maris_pause`, `maris_restart`, `maris_status`,
    `maris_play` / `maris_pause`. Data appear ~2 s after playing.
 2. Layers, top to bottom: bathymetry + images (fusion), multibeam bathymetry,
    multibeam backscatter, camera images; camera image on the right.
+- Mission data panel (bottom right): area mapped, images, soundings grow live.
 - `$D restart` returns to the start of the data (paused; wait for `replay restarted`).
+- Side-scan: `maris_replay_stop`, then `maris_replay_sss barcos` (shipwrecks
+  of Portopí) or `maris_replay_sss cabrera`.
 - Fallback: play `workshop_replay.mp4`.
 
 ## After

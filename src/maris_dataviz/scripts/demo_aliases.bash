@@ -5,8 +5,10 @@
 #   maris_prepare          export mission, fill caches, write configs (once, with network)
 #   maris_start            start both parts          maris_stop      stop both parts
 #   maris_sim              start sim + IQUAview      maris_sim_stop  stop sim + IQUAview
-#   maris_replay           start the replay and play it
+#   maris_replay_layers    start the replay (layer view) and play it
 #   maris_replay_paused    start the replay paused (resume with maris_play)
+#   maris_replay_sss [cabrera|barcos]  start a side-scan survey replay and play it
+#                          (cabrera: default; barcos: shipwrecks of Portopi)
 #   maris_replay_stop      stop the replay
 #   maris_play / maris_pause / maris_restart         control the replay
 #   maris_status           show what is running
@@ -20,7 +22,8 @@ alias maris_start="'$_maris_demo' start all"
 alias maris_stop="'$_maris_demo' stop all"
 alias maris_sim="'$_maris_demo' start sim"
 alias maris_sim_stop="'$_maris_demo' stop sim"
-alias maris_replay="'$_maris_demo' start replay && '$_maris_demo' play"
+unalias maris_replay 2>/dev/null  # older name of maris_replay_layers
+alias maris_replay_layers="'$_maris_demo' start replay && '$_maris_demo' play"
 alias maris_replay_paused="'$_maris_demo' start replay"
 alias maris_replay_stop="'$_maris_demo' stop replay"
 alias maris_play="'$_maris_demo' play"
@@ -29,5 +32,18 @@ alias maris_restart="'$_maris_demo' restart"
 alias maris_status="'$_maris_demo' status"
 alias maris_record_replay="'$_maris_demo' record-replay"
 alias maris_record_screen="'$_maris_demo' record-screen"
+
+
+_MARIS_DEMO=$_maris_demo
+unalias maris_replay_sss 2>/dev/null  # older versions defined it as an alias
+function maris_replay_sss {  # maris_replay_sss [cabrera|barcos]
+  local dataset
+  case "${1:-cabrera}" in
+    cabrera) dataset=sss ;;
+    barcos) dataset=wrecks ;;
+    *) echo "usage: maris_replay_sss [cabrera|barcos]" >&2; return 1 ;;
+  esac
+  DATASET=$dataset PROFILE=sss "$_MARIS_DEMO" start replay && "$_MARIS_DEMO" play
+}
 
 unset _maris_demo

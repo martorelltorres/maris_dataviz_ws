@@ -26,8 +26,9 @@ affecting the other one:
 |---|---|---|
 | `maris_prepare` | `demo_taller.sh prepare` | 1–5 min (once) |
 | `maris_sim` | `demo_taller.sh start sim` | ~5 s (+ ~30 s until IQUAview is shown) |
-| `maris_replay` | `demo_taller.sh start replay` + `play` | ~15–20 s |
+| `maris_replay_layers` | `demo_taller.sh start replay` + `play` | ~15–20 s |
 | `maris_replay_paused` | `demo_taller.sh start replay` | ~15–20 s |
+| `maris_replay_sss [cabrera\|barcos]` | `DATASET=sss\|wrecks PROFILE=sss demo_taller.sh start replay` + `play` | ~15–20 s |
 | `maris_start` | `demo_taller.sh start all` | ~20 s |
 | `maris_play` | `demo_taller.sh play` | immediate (data ~2 s later) |
 | `maris_pause` | `demo_taller.sh pause` | immediate |
@@ -61,7 +62,11 @@ again if the mission or the screen resolution changes. Steps:
 4. Runs a short replay without RViz to download the aerial orthophoto and
    cache it (`~/.ros/maris_dataviz_cache/satellite/`).
 5. Writes the orthophoto as a GeoTIFF and a QGIS project for IQUAview with the
-   orthophoto and the mission.
+   orthophoto and the mission. With `BASEMAP=1` (default) the project also
+   gets an offline aerial base map of Mallorca and Cabrera
+   (`export_basemap.py`, PNOA tiles at zoom `BASEMAP_ZOOM`, 15 by default:
+   ~4.8 m/px; the first run downloads for ~10–20 min, later runs reuse the
+   file in `~/.ros/maris_dataviz_cache/basemap/`).
 6. Creates a separate IQUAview configuration in
    `~/.ros/maris_dataviz_cache/workshop_demo/iquaview_home` (the user's
    IQUAview settings are not modified): vehicle at `127.0.0.1`, missions
@@ -72,6 +77,9 @@ again if the mission or the screen resolution changes. Steps:
    (IQUAview transfers missions by SFTP).
 7. Writes the RViz configuration sized to the current screen
    (`$DISPLAY`, or `SCREEN=WIDTHxHEIGHT`).
+
+It also caches the side-scan surveys of `maris_replay_sss` (Cabrera and the
+Portopí shipwrecks) when their bags are present.
 
 It ends with `demo_taller: ready.`.
 
@@ -111,7 +119,7 @@ not affected.
 
 ## Part 2: replay
 
-### `maris_replay`
+### `maris_replay_layers`
 
 Starts the replay part in the tmux session `maris_replay` and plays it: the
 replay of the Andratx mission at 5x (`RATE`) in RViz, full screen. It
@@ -120,7 +128,7 @@ layers fill in as the data arrive.
 
 ### `maris_replay_paused`
 
-Same as `maris_replay` but waits **paused** at the start of the data, ready
+Same as `maris_replay_layers` but waits **paused** at the start of the data, ready
 for the talk; `maris_play` starts it. The view is almost empty until then.
 
 Default view (`PROFILE=layers`, `replay_layers.launch`): the data products of
@@ -132,10 +140,40 @@ the same area stacked in z, from top to bottom:
 4. Camera images projected on the seafloor.
 
 With the vehicle, its trail, the live multibeam swath and, on the right, the
-camera image. `PROFILE=demo maris_replay` shows instead the data at their true
+camera image. `PROFILE=demo maris_replay_layers` shows instead the data at their true
 depth on the satellite orthophoto.
 
 It refuses to start if the session is already running or port 11312 is in use.
+
+### `maris_replay_sss [cabrera|barcos]`
+
+Starts and plays the replay of a side-scan sonar survey, with the view of
+`config/sss.rviz`: side-scan mosaic on the satellite orthophoto, the
+waterfall and the mission data on the right.
+
+- `cabrera` (default): survey of 28 Oct 2025 in Cabrera
+  (`bagfiles/cabrera/2025_10_28/10_56_48`).
+- `barcos`: survey of shipwrecks in Portopí, 7 May 2026
+  (`bagfiles/portopi/2026_05_07/07_11_17`, navigation and side-scan bags).
+  It starts at second 180 of the bags, just before the first wreck (the
+  side-scan records from ~150 s). Several hulls appear on the port side
+  between ~195 s and ~590 s of the bags.
+
+`maris_restart` keeps the survey chosen.
+
+### Mission data panel
+
+The image panel at the bottom right (`stats_panel.py`) shows the figures of
+the mission as it is replayed, only those with data: mission time,
+distance travelled, depth, altitude above the seafloor, seafloor mapped by
+the multibeam and soundings received, camera images and area photographed,
+side-scan pings and area covered. It is rendered at the size of its dock.
+
+### Full screen
+
+The RViz window opens full screen, without the tool bar (`FULLSCREEN=1`).
+**F11** in the RViz window toggles full screen. With an extended desktop
+(projector not mirrored) set the size of the projector: `SCREEN=1920x1080`.
 
 ### Space / Enter in RViz
 
@@ -206,15 +244,17 @@ Ctrl-C stops earlier.
 ## Settings
 
 Environment variables read by all the aliases (defaults in brackets), e.g.
-`RATE=10 maris_replay`:
+`RATE=10 maris_replay_layers`:
 
 | Variable | Description |
 |---|---|
-| `DATASET` (`optical`) / `MISSION_DIR` | Mission to use |
+| `DATASET` (`optical`) / `MISSION_DIR` | Mission to use: `optical` (Andratx), `sss` (Cabrera), `wrecks` (Portopí) |
 | `RATE` (5) | Replay rate |
-| `START` (0) | Seconds skipped at the start of the bags |
+| `START` (0; 180 with `wrecks`) | Seconds skipped at the start of the bags |
 | `PROFILE` (`layers`) | Replay view: `layers`, `demo`, `optical`, `full` |
 | `SCREEN` (size of `$DISPLAY`) | `WIDTHxHEIGHT` of the RViz window |
-| `IMAGE_FRACTION` (0.28 with `layers`, 0.34 otherwise) | Width fraction of the camera image panel |
+| `IMAGE_FRACTION` (0.28 with `layers`, 0.34 otherwise) | Width fraction of the image panels on the right |
+| `FULLSCREEN` (1) | RViz full screen, without tool bar |
+| `BASEMAP` (1) / `BASEMAP_ZOOM` (15) | Offline base map of the IQUAview project and its zoom |
 | `MAX_PARK` (10) | Cap of the park steps of the simulated mission, seconds |
 | `REC_SECONDS` (105) | Length of the replay video, seconds |
