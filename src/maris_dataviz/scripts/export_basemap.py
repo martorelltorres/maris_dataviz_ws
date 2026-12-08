@@ -8,13 +8,14 @@ Web Mercator (EPSG:3857) with overviews, so that QGIS-based tools such as
 IQUAview display it smoothly at any scale, without network.
 
 Downloaded tiles are cached: an interrupted run resumes where it stopped.
-Tiles that cannot be downloaded (e.g. open sea outside the coverage) are
-left black.
+Tiles that cannot be downloaded and the black (no data) areas of the
+source, e.g. open sea outside the coverage, are filled with a sea colour
+(--fill).
 
 Default box: Mallorca and Cabrera. Zoom 15 is ~4.8 m/px (Web Mercator).
 
 Usage: export_basemap.py OUT.tif [--zoom 15] [--bbox LAT_MIN LAT_MAX LON_MIN LON_MAX]
-                         [--tile-url URL] [--workers 4]
+                         [--tile-url URL] [--workers 4] [--fill R G B]
 """
 
 import argparse
@@ -28,11 +29,13 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 import cv2
+import numpy as np
 
 PNOA_URL = ('https://www.ign.es/wmts/pnoa-ma?request=GetTile&service=WMTS&VERSION=1.0.0'
             '&Layer=OI.OrthoimageCoverage&Style=default&Format=image/jpeg'
             '&TileMatrixSet=GoogleMapsCompatible&TileMatrix={z}&TileRow={y}&TileCol={x}')
 CACHE = os.path.expanduser('~/.ros/maris_dataviz_cache/satellite')
+NODATA_GREY = (33, 26, 38)  # colour of the PNOA tiles without imagery
 HALF = math.pi * 6378137.0  # half of the Web Mercator world width (m)
 
 
@@ -76,6 +79,8 @@ def main():
                    metavar=('LAT_MIN', 'LAT_MAX', 'LON_MIN', 'LON_MAX'))
     p.add_argument('--tile-url', default=PNOA_URL)
     p.add_argument('--workers', type=int, default=4)
+    p.add_argument('--fill', type=int, nargs=3, default=[16, 42, 64], metavar=('R', 'G', 'B'),
+                   help='colour of the tiles without imagery (default: dark sea blue)')
     a = p.parse_args()
 
     from osgeo import gdal, osr
@@ -107,11 +112,18 @@ def main():
     srs = osr.SpatialReference()
     srs.ImportFromEPSG(3857)
     ds.SetProjection(srs.ExportToWkt())
+    fill = np.empty((256, 256, 3), np.uint8)
+    fill[:] = a.fill
     for (x, y), path in paths.items():
         img = cv2.imread(path, cv2.IMREAD_COLOR) if path else None
         if img is None or img.shape[:2] != (256, 256):
-            continue
-        rgb = img[:, :, ::-1]
+            rgb = fill
+        else:
+            rgb = np.ascontiguousarray(img[:, :, ::-1])
+            # No data: black, or the dark grey of the PNOA tiles without
+            # imagery (~33, 26, 38), with JPEG noise.
+            nodata = (rgb.max(axis=2) < 10) | (np.abs(rgb.astype(int) - NODATA_GREY).max(axis=2) <= 8)
+            rgb[nodata] = a.fill
         for b in range(3):
             ds.GetRasterBand(b + 1).WriteArray(rgb[:, :, b], (x - tx0) * 256, (y - ty0) * 256)
     gdal.SetConfigOption('COMPRESS_OVERVIEW', 'JPEG')
