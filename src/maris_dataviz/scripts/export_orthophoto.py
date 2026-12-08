@@ -8,7 +8,10 @@ Optionally writes a QGIS project (.qgs) in WGS84 (EPSG:4326) with the
 orthophoto and, with --mission, a mission that IQUAview loads with the
 project.
 
-Usage: export_orthophoto.py MISSION_DIR OUT.tif [--project OUT.qgs [--mission MISSION.xml]]
+With --basemap, a wide-area GeoTIFF (e.g. from export_basemap.py) is added
+below the orthophoto.
+
+Usage: export_orthophoto.py MISSION_DIR OUT.tif [--project OUT.qgs [--mission MISSION.xml] [--basemap BASE.tif]]
 """
 
 import argparse
@@ -44,7 +47,7 @@ def write_geotiff(jpg, g, out):
     dst.FlushCache()
 
 
-def write_project(tif, out, mission=None):
+def write_project(tif, out, mission=None, basemap=None):
     os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
     from qgis.core import (QgsApplication, QgsCoordinateReferenceSystem, QgsProject, QgsRasterLayer,
                            QgsVectorLayer)
@@ -52,6 +55,13 @@ def write_project(tif, out, mission=None):
     app.initQgis()
     project = QgsProject.instance()
     project.setCrs(QgsCoordinateReferenceSystem('EPSG:4326'))
+    if basemap:
+        # Wide-area base map below the orthophoto of the mission area.
+        base = QgsRasterLayer(basemap, 'Base map')
+        if base.isValid():
+            project.addMapLayer(base)
+        else:
+            print('export_orthophoto: QGIS cannot read %s, base map skipped' % basemap)
     layer = QgsRasterLayer(tif, 'Orthophoto')
     if not layer.isValid():
         sys.exit('export_orthophoto: QGIS cannot read %s' % tif)
@@ -76,6 +86,8 @@ def main():
     p.add_argument('--project', default=None, help='also write a QGIS project with the orthophoto')
     p.add_argument('--mission', default=None,
                    help='mission XML that IQUAview loads with the project (needs --project)')
+    p.add_argument('--basemap', default=None,
+                   help='GeoTIFF added below the orthophoto in the project (e.g. from export_basemap.py)')
     a = p.parse_args()
 
     nav = read_first_messages(main_bag(a.mission_dir), [NAV_TOPIC]).get(NAV_TOPIC)
@@ -87,7 +99,8 @@ def main():
     write_geotiff(os.path.join(os.path.dirname(info), 'ortho.jpg'), g, a.out)
     print('Orthophoto    : %s (%dx%d px, %.2f m/px, EPSG:%d)' % (a.out, g['width'], g['height'], g['res'], g['epsg']))
     if a.project:
-        write_project(os.path.abspath(a.out), a.project, a.mission and os.path.abspath(a.mission))
+        write_project(os.path.abspath(a.out), a.project, a.mission and os.path.abspath(a.mission),
+                      a.basemap and os.path.abspath(a.basemap))
         print('QGIS project  : %s' % a.project)
 
 
