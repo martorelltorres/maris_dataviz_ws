@@ -15,7 +15,7 @@ F11 in the RViz window toggles it full screen (window manager full screen:
 no title bar, no desktop panels). With --fullscreen, RViz windows start
 full screen.
 
-Usage: replay_keys.py STATE_FILE [--service /player/pause_playback] [--fullscreen]
+Usage: replay_keys.py [STATE_FILE] [--paused] [--service /player/pause_playback] [--fullscreen]
 """
 
 import argparse
@@ -138,13 +138,16 @@ class X11(object):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    p.add_argument('state_file')
+    p.add_argument('state_file', nargs='?', default='',
+                   help='shared state file; without it the state is kept internally (see --paused)')
+    p.add_argument('--paused', action='store_true', help='without state file: the replay starts paused')
     p.add_argument('--service', default='/player/pause_playback')
     p.add_argument('--fullscreen', action='store_true', help='make RViz windows full screen')
     a = p.parse_args(rospy.myargv()[1:])
     rospy.init_node('replay_keys', anonymous=True, disable_signals=False)
     x = X11()
     grabbed, last_scan, last_toggle = set(), 0.0, 0.0
+    state = 'paused' if a.paused else 'playing'  # used without state file
     print('replay_keys: Space / Enter in the RViz window toggle pause, F11 full screen')
     while not rospy.is_shutdown():
         now = time.time()
@@ -163,19 +166,22 @@ def main():
                 x.fullscreen(w, NET_WM_STATE_TOGGLE)
         if any(kc != x.f11 for _, kc in keys) and now - last_toggle > 0.4:  # also skips auto-repeat
             last_toggle = now
-            try:
-                state = open(a.state_file).read().strip()
-            except IOError:
-                print('replay_keys: replay not ready, key ignored')
-                continue
+            if a.state_file:
+                try:
+                    state = open(a.state_file).read().strip()
+                except IOError:
+                    print('replay_keys: replay not ready, key ignored')
+                    continue
             pause = state != 'paused'
             try:
                 rospy.ServiceProxy(a.service, SetBool)(pause)
             except (rospy.ServiceException, rospy.ROSException) as e:
                 print('replay_keys: %s' % e)
                 continue
-            with open(a.state_file, 'w') as f:
-                f.write('paused\n' if pause else 'playing\n')
+            state = 'paused' if pause else 'playing'
+            if a.state_file:
+                with open(a.state_file, 'w') as f:
+                    f.write(state + '\n')
             print('replay_keys: %s' % ('paused' if pause else 'playing'))
         time.sleep(0.03)
 

@@ -34,6 +34,8 @@
        doc="Texture the multibeam bathymetry with the camera images (needs camera and multibeam)"/>
   <arg name="layers" default="false"
        doc="Exploded view: textured bathymetry (top, true depth), bathymetry, backscatter and camera images (bottom) stacked in z (topics maris_dataviz/layers/*)"/>
+  <arg name="layer_set" default="camera"
+       doc="Layers of the exploded view: camera (textured bathymetry, bathymetry, backscatter, camera images) or multibeam (bathymetry, raw soundings coloured by intensity)"/>
   <arg name="layer_spacing" default="10.0" doc="Vertical distance (m) between layers of the exploded view"/>
   <arg name="layer_images_gap" default="0.0"
        doc="Extra distance (m) below the backscatter layer for the camera images layer (compensates the seafloor relief)"/>
@@ -45,12 +47,16 @@
   <arg name="layer_label_size" default="4.0" doc="Layer labels text height (m)"/>
   <arg name="satellite" default="true"
        doc="Show an aerial orthophoto (PNOA by default; downloaded once, needs internet) under the seafloor data"/>
+  <arg name="sss_mosaic" default="fused" doc="Side-scan mosaic: strips (in order of arrival) or fused (each cell keeps the sample nearest to the track; turns left out)"/>
+  <arg name="sss_fused_range" default="0" doc="With sss_mosaic fused, ground range used from the track, m (0: whole range)"/>
+  <arg name="sss_fused_cell" default="0.12" doc="With sss_mosaic fused, grid cell size, m"/>
   <arg name="stats" default="true" doc="Panel with the mission data (image topic maris_dataviz/stats/image)"/>
   <arg name="stats_width" default="640" doc="Size in px of the mission data panel"/>
   <arg name="stats_height" default="470"/>
   <arg name="rviz" default="true"/>
+  <arg name="keys" default="true" doc="Space / Enter in the RViz window pause and resume the replay, F11 toggles full screen"/>
   <arg name="profile" default="auto"
-       doc="RViz layout: auto (detected from the bags), sss, optical (camera + multibeam) or full"/>
+       doc="RViz layout: auto (detected from the bags), sss, optical (camera + multibeam), multibeam (bathymetry and raw soundings) or full"/>
   <arg name="rviz_config" default="" doc="Explicit RViz config (overrides profile)"/>
   <arg name="camera_side" default="port" doc="Stereo camera used for projection: port or starboard"/>
   <arg name="vehicle_mesh" default="package://sparus2_description/meshes/sparus2.dae"
@@ -103,6 +109,10 @@
     <node if="$(arg sss)" pkg="maris_dataviz" type="sss_projector.py" name="sss" output="screen">
       <param name="ground_bins" value="512"/>
       <param name="pings_per_tile" value="40"/>
+      <param name="mosaic" value="$(arg sss_mosaic)"/>
+      <param name="fused_range" value="$(arg sss_fused_range)"/>
+      <param name="fused_cell" value="$(arg sss_fused_cell)"/>
+      <param name="fused_chunk" value="$(eval int(round(40.0 / float(arg('sss_fused_cell')) / 4.0)) * 4)"/>
       <remap from="altitude" to="nav/altitude"/>
       <remap from="sss/port" to="/sparus2/marinesonic_scoutmkii_sidescan/raw_data/port"/>
       <remap from="sss/starboard" to="/sparus2/marinesonic_scoutmkii_sidescan/raw_data/starboard"/>
@@ -128,7 +138,8 @@
     </node>
 
     <!-- Exploded view: data products stacked in z -->
-    <node if="$(arg layers)" pkg="maris_dataviz" type="layer_offset.py" name="layers" output="screen">
+    <node if="$(eval arg('layers') and arg('layer_set') == 'camera')"
+          pkg="maris_dataviz" type="layer_offset.py" name="layers" output="screen">
       <rosparam subst_value="true">
         label_offset: [$(arg layer_label_x), $(arg layer_label_y)]
         label_size: $(arg layer_label_size)
@@ -140,6 +151,17 @@
           - {name: images, topic: camera/mosaic, z: -$(arg layer_spacing_3), label: "Camera images"}
       </rosparam>
     </node>
+    <node if="$(eval arg('layers') and arg('layer_set') == 'multibeam')"
+          pkg="maris_dataviz" type="layer_offset.py" name="layers" output="screen">
+      <rosparam subst_value="true">
+        label_offset: [$(arg layer_label_x), $(arg layer_label_y)]
+        label_size: $(arg layer_label_size)
+        label_color: [$(arg layer_label_color)]
+        layers:
+          - {name: bathymetry, topic: multibeam/bathymetry, z: 0.0, label: "Multibeam bathymetry"}
+          - {name: points, topic: multibeam/points, z: -$(arg layer_spacing), type: points, label: "Raw soundings (intensity)"}
+      </rosparam>
+    </node>
 
     <!-- Mission data (area mapped, images, soundings...) as an image -->
     <node if="$(arg stats)" pkg="maris_dataviz" type="stats_panel.py" name="stats" output="screen">
@@ -149,6 +171,9 @@
       <remap from="sss_pings" to="/sparus2/marinesonic_scoutmkii_sidescan/raw_data/port"/>
     </node>
   </group>
+
+  <node if="$(eval arg('rviz') and arg('keys'))" pkg="maris_dataviz" type="replay_keys.py" name="keys" output="screen"
+        args="$(eval '--paused' if str(arg('pause')).lower() in ('true', '1') else '')"/>
 
   <node if="$(arg rviz)" pkg="maris_dataviz" type="rviz_profile.py" name="rviz" output="screen"
         args="$(arg mission_dir) $(arg profile) '$(arg rviz_config)'"/>

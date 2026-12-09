@@ -8,7 +8,9 @@ products of the same area can be stacked and compared in RViz. A text
 label per layer (colour ~label_color, r g b in [0, 1]) is published on
 ~labels, placed `label_offset` (x, y) metres from the mission_view frame.
 
-Parameter ~layers: list of {name, topic, z, label (optional)}. Outputs are
+Parameter ~layers: list of {name, topic, z, label (optional), type
+(optional: markers, the default, for MarkerArray topics, or points for
+PointCloud2 topics)}. Outputs are
 latched, so single-message layers (e.g. the satellite mesh) reach late
 subscribers.
 """
@@ -17,6 +19,7 @@ import rospy
 import tf2_ros
 from geometry_msgs.msg import TransformStamped
 from std_msgs.msg import ColorRGBA
+from sensor_msgs.msg import PointCloud2
 from visualization_msgs.msg import Marker, MarkerArray
 
 
@@ -37,9 +40,14 @@ class LayerOffset(object):
             t.transform.translation.z = float(layer.get('z', 0.0))
             t.transform.rotation.w = 1.0
             tfs.append(t)
-            pub = rospy.Publisher('~' + name, MarkerArray, queue_size=500, latch=True)
-            self.subs.append(rospy.Subscriber(layer['topic'], MarkerArray, self.relay,
-                                              callback_args=(pub, frame), queue_size=500))
+            if layer.get('type', 'markers') == 'points':
+                pub = rospy.Publisher('~' + name, PointCloud2, queue_size=50)
+                self.subs.append(rospy.Subscriber(layer['topic'], PointCloud2, self.relay_points,
+                                                  callback_args=(pub, frame), queue_size=50))
+            else:
+                pub = rospy.Publisher('~' + name, MarkerArray, queue_size=500, latch=True)
+                self.subs.append(rospy.Subscriber(layer['topic'], MarkerArray, self.relay,
+                                                  callback_args=(pub, frame), queue_size=500))
             if layer.get('label'):
                 m = Marker()
                 m.header.frame_id = 'mission_view'
@@ -62,6 +70,12 @@ class LayerOffset(object):
         for m in msg.markers:
             if m.header.frame_id in (self.world, '/' + self.world):
                 m.header.frame_id = frame
+        pub.publish(msg)
+
+    def relay_points(self, msg, args):
+        pub, frame = args
+        if msg.header.frame_id in (self.world, '/' + self.world):
+            msg.header.frame_id = frame
         pub.publish(msg)
 
 

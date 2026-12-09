@@ -1,0 +1,43 @@
+<?xml version="1.0"?>
+<!--
+  Replay the camera images of a mission: each image is projected on the
+  seafloor as the vehicle acquires it, building the photo mosaic, with the
+  vehicle, the camera footprint and the live camera image.
+
+  Wrapper of replay_mission.launch (camera only, config/camera.rviz);
+  any other argument of replay_mission.launch can be added to the include.
+
+  Usage:
+    roslaunch maris_dataviz replay_camera.launch
+    roslaunch maris_dataviz replay_camera.launch rate:=5
+-->
+<launch>
+  <arg name="dataset" default="optical"/>
+  <arg name="mission_dir" default=""
+       doc="Mission folder (overrides dataset)"/>
+  <arg name="rate" default="1.0" doc="Playback rate"/>
+  <arg name="start" default="0.0" doc="Seconds to skip from the start of the bags"/>
+  <arg name="pause" default="false" doc="Start paused (resume with the player's pause_playback service)"/>
+  <arg name="satellite" default="false" doc="Aerial orthophoto at the sea surface"/>
+  <arg name="stats_width" default="640" doc="Size in px of the mission data panel"/>
+  <arg name="stats_height" default="470"/>
+  <arg name="rviz" default="true"/>
+  <arg name="rviz_config" default="$(find maris_dataviz)/config/camera.rviz"/>
+
+  <include file="$(find maris_dataviz)/launch/replay_mission.launch">
+    <arg name="dataset" value="$(arg dataset)"/>
+    <arg if="$(eval mission_dir != '')" name="mission_dir" value="$(arg mission_dir)"/>
+    <arg name="rate" value="$(arg rate)"/>
+    <arg name="start" value="$(arg start)"/>
+    <arg name="pause" value="$(arg pause)"/>
+    <arg name="sss" value="false"/>
+    <arg name="multibeam" value="false"/>
+    <arg name="textured_bathymetry" value="false"/>
+    <arg name="satellite" value="$(arg satellite)"/>
+    <arg name="layers" value="false"/>
+    <arg name="stats_width" value="$(arg stats_width)"/>
+    <arg name="stats_height" value="$(arg stats_height)"/>
+    <arg name="rviz" value="$(arg rviz)"/>
+    <arg name="rviz_config" value="$(arg rviz_config)"/>
+  </include>
+</launch>

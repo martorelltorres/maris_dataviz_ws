@@ -4,7 +4,7 @@ Script: `src/maris_dataviz/scripts/demo_taller.sh` (see README, "Workshop demo")
 `D=~/maris_dataviz_ws/src/maris_dataviz/scripts/demo_taller.sh`
 Aliases (`scripts/demo_aliases.bash`, see `docs/demo_aliases.md`): `maris_sim`,
 `maris_replay_layers` (starts playing), `maris_replay_paused`,
-`maris_replay_sss [cabrera|barcos]`, `maris_start` (sim + paused
+`maris_replay_sss [cabrera|wrecks|pipe|harbour]`, `maris_start` (sim + paused
 replay), `maris_play`, `maris_pause`, `maris_restart`, `maris_status`,
 `maris_sim_stop`, `maris_replay_stop`, `maris_stop`.
 
@@ -58,8 +58,8 @@ replay), `maris_play`, `maris_pause`, `maris_restart`, `maris_status`,
    multibeam backscatter, camera images; camera image on the right.
 - Mission data panel (bottom right): area mapped, images, soundings grow live.
 - `$D restart` returns to the start of the data (paused; wait for `replay restarted`).
-- Side-scan: `maris_replay_stop`, then `maris_replay_sss barcos` (shipwrecks
-  of Portopí) or `maris_replay_sss cabrera`.
+- Side-scan: `maris_replay_stop`, then `maris_replay_sss wrecks` (shipwrecks
+  of Portopí), `pipe` (pipeline), `harbour` (harbour basin) or `cabrera`.
 - Fallback: play `workshop_replay.mp4`.
 
 ## After

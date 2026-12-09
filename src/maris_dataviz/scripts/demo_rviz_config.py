@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Full-screen RViz configuration for a given screen size.
 
-Takes an RViz config (e.g. config/demo.rviz), removes its side panels
-(Displays, Time, Views...), sets the window to the screen size and docks
-the image displays on the right,
+Takes an RViz config (e.g. config/demo.rviz), keeps only the Displays
+panel on the left (to show or hide each display; --no-displays removes it
+too), sets the window to the screen size and docks the image displays on
+the right,
 taking ~image_fraction of the width, stacked vertically. The dock layout
 is the Qt main window state RViz restores at start-up; it is generated
 here with an off-screen Qt window.
@@ -14,6 +15,7 @@ writes the size in px of its dock ("WIDTH HEIGHT"), so that the panel is
 rendered at the size it is shown and RViz does not rescale its text.
 
 Usage: demo_rviz_config.py SRC.rviz DST.rviz WIDTH HEIGHT [--image-fraction F] [--stats]
+       [--stats-size FILE] [--fullscreen] [--no-displays]
 """
 
 import argparse
@@ -27,7 +29,11 @@ STATS = {'Class': 'rviz/Image', 'Enabled': True, 'Image Topic': '/maris_dataviz/
          'Value': True}
 
 
-def dock_state(names, width, height, dock_width, toolbar=True):
+DISPLAYS = {'Class': 'rviz/Displays', 'Help Height': 0, 'Name': 'Displays',
+            'Property Tree Widget': {'Expanded': [], 'Splitter Ratio': 0.6}, 'Tree Height': 600}
+
+
+def dock_state(names, width, height, dock_width, toolbar=True, displays_width=0):
     os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
     from PyQt5.QtCore import Qt
     from PyQt5.QtWidgets import QApplication, QDockWidget, QMainWindow, QToolBar, QWidget
@@ -38,6 +44,11 @@ def dock_state(names, width, height, dock_width, toolbar=True):
     tools = QToolBar('Tools')
     tools.setObjectName('Tools')
     win.addToolBar(Qt.TopToolBarArea, tools)
+    if displays_width:
+        d = QDockWidget('Displays')
+        d.setObjectName('Displays')
+        d.setWidget(QWidget())
+        win.addDockWidget(Qt.LeftDockWidgetArea, d)
     docks = []
     for name in names:
         d = QDockWidget(name)
@@ -50,6 +61,8 @@ def dock_state(names, width, height, dock_width, toolbar=True):
     tools.setVisible(toolbar)
     if docks:
         win.resizeDocks(docks, [dock_width] * len(docks), Qt.Horizontal)
+    if displays_width:
+        win.resizeDocks([win.findChild(QDockWidget, 'Displays')], [displays_width], Qt.Horizontal)
     app.processEvents()
     state = bytes(win.saveState().toHex()).decode()
     win.close()
@@ -65,6 +78,7 @@ def main():
     p.add_argument('--image-fraction', type=float, default=0.34)
     p.add_argument('--stats', action='store_true', help='add the mission data panel')
     p.add_argument('--fullscreen', action='store_true', help='hide the tool bar; the window is made full screen by replay_keys.py')
+    p.add_argument('--no-displays', action='store_true', help='hide the Displays panel')
     p.add_argument('--stats-size', metavar='FILE', help='write the size of the mission data dock to FILE')
     a = p.parse_args()
 
@@ -80,12 +94,15 @@ def main():
                 names.append(d['Name'])
             walk(d.get('Displays', []))
     walk(c['Visualization Manager']['Displays'])
-    c['Panels'] = []  # full-screen view: no Displays / Time / Views panels
+    # Full-screen view: only the Displays panel (to show / hide each display),
+    # no Time / Views panels.
+    c['Panels'] = [] if a.no_displays else [dict(DISPLAYS, **{'Tree Height': a.height - 150})]
     g = c.setdefault('Window Geometry', {})
     g.update({'X': 0, 'Y': 0, 'Width': a.width, 'Height': a.height,
-              'Hide Left Dock': True, 'Hide Right Dock': not names,
+              'Hide Left Dock': a.no_displays, 'Hide Right Dock': not names,
               'QMainWindow State': dock_state(names, a.width, a.height, int(a.width * a.image_fraction),
-                                          toolbar=not a.fullscreen)})
+                                          toolbar=not a.fullscreen,
+                                          displays_width=0 if a.no_displays else int(a.width * 0.13))})
     for name in names:
         g[name] = {'collapsed': False}
     yaml.safe_dump(c, open(a.dst, 'w'), sort_keys=False)

@@ -121,6 +121,21 @@ roslaunch maris_dataviz replay_layers.launch            # dataset:=optical by de
 roslaunch maris_dataviz replay_layers.launch rate:=5 layer_spacing:=20
 ```
 
+Multibeam layer view: the bathymetry mesh and the raw soundings coloured by
+intensity stacked in z, both built while the data are acquired, with the
+vehicle and the live swath (`config/multibeam.rviz`):
+
+```bash
+roslaunch maris_dataviz replay_multibeam.launch         # dataset:=optical by default
+```
+
+Camera replay: the images projected on the seafloor as they are acquired,
+with the vehicle, the camera footprint and the live image (`config/camera.rviz`):
+
+```bash
+roslaunch maris_dataviz replay_camera.launch            # dataset:=optical by default
+```
+
 Main arguments:
 
 | Argument | Default | Description |
@@ -138,6 +153,9 @@ Main arguments:
 | `camera_side` | `port` | Stereo camera used for projection |
 | `mission_line_width` | `0.25` | Width of the mission legs (m) |
 | `loop` / `pause` | `false` | Loop playback / start paused |
+| `sss_mosaic` | `fused` | Side-scan mosaic: `strips` (strips in order of arrival) or `fused` (each grid cell keeps the sample nearest to a track line; turns, no-signal samples and the nadir zone left out) |
+| `sss_fused_range` | `0` | With `fused`, ground range used from the track, m (0 = whole range) |
+| `sss_fused_cell` | `0.12` | With `fused`, grid cell size, m |
 | `stats` | `true` | Panel with the mission data, image topic `/maris_dataviz/stats/image` (`stats_width` × `stats_height`, 640 × 470 px) |
 
 Pause and resume:
@@ -233,8 +251,9 @@ its own tmux session and ROS master:
   replay of the same mission in RViz, full screen, paused until the
   presenter starts it. The default view (`PROFILE=layers`) is the layer view
   of `replay_layers.launch`; `PROFILE=demo` shows the data at true depth on
-  the satellite layer. `DATASET=sss` (Cabrera) or `DATASET=wrecks` (Portopí
-  shipwrecks) with `PROFILE=sss` replay a side-scan survey. A panel shows
+  the satellite layer. `DATASET=sss` (Cabrera), `wrecks` (Portopí
+  shipwrecks), `pipe` (Portopí pipeline) or `harbour` (Portopí harbour basin)
+  with `PROFILE=sss` replay a side-scan survey. A panel shows
   the mission data (time, distance, depth, area mapped, images, soundings,
   pings) as the replay advances.
 
@@ -266,7 +285,7 @@ echo 'source ~/maris_dataviz_ws/src/maris_dataviz/scripts/demo_aliases.bash' >> 
 | `record-replay [OUT.mp4]` | Video of the replay of the whole mission in ~`REC_SECONDS` (105 s) |
 | `record-screen [OUT.mp4] [SECONDS]` | Screen recording (e.g. IQUAview during a rehearsal) |
 
-Settings (environment variables): `DATASET` (`optical`; `sss`, `wrecks`) or `MISSION_DIR`,
+Settings (environment variables): `DATASET` (`optical`; `sss`, `wrecks`, `pipe`, `harbour`) or `MISSION_DIR`,
 `RATE` (5), `START` (0; 180 with `wrecks`), `PROFILE` (`layers`; or `demo`, `optical`, `full`),
 `MAX_PARK` (10 s, cap of the park steps of the simulated mission), `SCREEN`
 (`WIDTHxHEIGHT` of the RViz window, default the size of `$DISPLAY`),

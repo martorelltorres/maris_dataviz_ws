@@ -28,7 +28,9 @@ affecting the other one:
 | `maris_sim` | `demo_taller.sh start sim` | ~5 s (+ ~30 s until IQUAview is shown) |
 | `maris_replay_layers` | `demo_taller.sh start replay` + `play` | ~15–20 s |
 | `maris_replay_paused` | `demo_taller.sh start replay` | ~15–20 s |
-| `maris_replay_sss [cabrera\|barcos]` | `DATASET=sss\|wrecks PROFILE=sss demo_taller.sh start replay` + `play` | ~15–20 s |
+| `maris_replay_camera` | `DATASET=optical PROFILE=camera demo_taller.sh start replay` + `play` | ~15–20 s |
+| `maris_replay_multibeam` | `DATASET=optical PROFILE=multibeam demo_taller.sh start replay` + `play` | ~15–20 s |
+| `maris_replay_sss [cabrera\|wrecks\|pipe\|harbour]` | `DATASET=sss\|wrecks\|pipe\|harbour PROFILE=sss demo_taller.sh start replay` + `play` | ~15–20 s |
 | `maris_start` | `demo_taller.sh start all` | ~20 s |
 | `maris_play` | `demo_taller.sh play` | immediate (data ~2 s later) |
 | `maris_pause` | `demo_taller.sh pause` | immediate |
@@ -79,7 +81,7 @@ again if the mission or the screen resolution changes. Steps:
    (`$DISPLAY`, or `SCREEN=WIDTHxHEIGHT`).
 
 It also caches the side-scan surveys of `maris_replay_sss` (Cabrera and the
-Portopí shipwrecks) when their bags are present.
+three Portopí surveys) when their bags are present.
 
 It ends with `demo_taller: ready.`.
 
@@ -126,6 +128,19 @@ replay of the Andratx mission at 5x (`RATE`) in RViz, full screen. It
 fast-forwards to the start of the sensor data (~15 s) and then plays; the
 layers fill in as the data arrive.
 
+### `maris_replay_camera`
+
+Camera replay of Andratx (`replay_camera.launch`): each image is projected on
+the seafloor as the vehicle acquires it, building the photo mosaic, with the
+vehicle, the camera footprint, the live camera image and the Mission data panel.
+
+### `maris_replay_multibeam`
+
+Multibeam layer view of Andratx (`replay_multibeam.launch`): the multibeam
+bathymetry mesh (top, true depth) and the raw soundings coloured by
+intensity (below), both built while the data are acquired, with the vehicle,
+the live swath and the Mission data panel.
+
 ### `maris_replay_paused`
 
 Same as `maris_replay_layers` but waits **paused** at the start of the data, ready
@@ -145,7 +160,7 @@ depth on the satellite orthophoto.
 
 It refuses to start if the session is already running or port 11312 is in use.
 
-### `maris_replay_sss [cabrera|barcos]`
+### `maris_replay_sss [cabrera|wrecks|pipe|harbour]`
 
 Starts and plays the replay of a side-scan sonar survey, with the view of
 `config/sss.rviz`: side-scan mosaic on the satellite orthophoto, the
@@ -153,11 +168,22 @@ waterfall and the mission data on the right.
 
 - `cabrera` (default): survey of 28 Oct 2025 in Cabrera
   (`bagfiles/cabrera/2025_10_28/10_56_48`).
-- `barcos`: survey of shipwrecks in Portopí, 7 May 2026
+- `wrecks`: survey of shipwrecks in Portopí, 7 May 2026
   (`bagfiles/portopi/2026_05_07/07_11_17`, navigation and side-scan bags).
   It starts at second 180 of the bags, just before the first wreck (the
   side-scan records from ~150 s). Several hulls appear on the port side
   between ~195 s and ~590 s of the bags.
+- `pipe`: survey along an underwater pipeline in Portopí, 4 May 2026
+  (`bagfiles/portopi/2026_05_04/09_48_57`). The longest survey (~31 min of
+  side-scan); the pipeline shows as a long line during the first ~9 min
+  and again at the end, flat seafloor in between.
+- `harbour`: lawnmower survey of a harbour basin in Portopí, 6 May 2026
+  (`bagfiles/portopi/2026_05_06/11_07_51`), an example of a harbour
+  mission: quay walls and objects on the seafloor of the basin (~12 min).
+  Its lines overlap a lot (50 m range in a narrow basin), so it is shown as
+  a fused mosaic (`sss_mosaic:=fused`): each spot of the seafloor keeps the
+  sample nearest to a track line, turns and the nadir zone are left out, and
+  only the first 30 m from the track are used.
 
 `maris_restart` keeps the survey chosen.
 
@@ -248,11 +274,12 @@ Environment variables read by all the aliases (defaults in brackets), e.g.
 
 | Variable | Description |
 |---|---|
-| `DATASET` (`optical`) / `MISSION_DIR` | Mission to use: `optical` (Andratx), `sss` (Cabrera), `wrecks` (Portopí) |
+| `DATASET` (`optical`) / `MISSION_DIR` | Mission to use: `optical` (Andratx), `sss` (Cabrera), `wrecks`, `pipe`, `harbour` (Portopí) |
 | `RATE` (5) | Replay rate |
 | `START` (0; 180 with `wrecks`) | Seconds skipped at the start of the bags |
 | `PROFILE` (`layers`) | Replay view: `layers`, `demo`, `optical`, `full` |
 | `SCREEN` (size of `$DISPLAY`) | `WIDTHxHEIGHT` of the RViz window |
+| `REPLAY_ARGS` (empty; fused range 35 m with `wrecks`, 30 m with `harbour`) | Extra arguments of the replay launch file |
 | `IMAGE_FRACTION` (0.28 with `layers`, 0.34 otherwise) | Width fraction of the image panels on the right |
 | `FULLSCREEN` (1) | RViz full screen, without tool bar |
 | `BASEMAP` (1) / `BASEMAP_ZOOM` (15) | Offline base map of the IQUAview project and its zoom |

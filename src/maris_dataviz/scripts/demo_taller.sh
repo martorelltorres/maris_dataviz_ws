@@ -16,8 +16,9 @@
 #   prepare        export the mission, fill the caches, write the configs
 #                  (run once, with network, before the demo)
 #   start [PART]   start a part (sim | replay | all, default all); with
-#                  DATASET=sss (Cabrera) or DATASET=wrecks (Portopi shipwrecks)
-#                  and PROFILE=sss, start replay replays a side-scan survey
+#                  DATASET=sss (Cabrera), wrecks (Portopi shipwrecks), pipe
+#                  (Portopi pipeline) or harbour (Portopi harbour basin) and
+#                  PROFILE=sss, start replay replays a side-scan survey
 #   execute        enable thrusters and run the mission in the simulator
 #                  without IQUAview (fallback)
 #   play | pause   resume / pause the replay (or Space / Enter in the RViz window)
@@ -30,11 +31,12 @@
 #
 # Configuration (environment variables, defaults below).
 
-DATASET=${DATASET:-optical}          # optical | sss | wrecks (ignored if MISSION_DIR is set)
+DATASET=${DATASET:-optical}          # optical | sss | wrecks | pipe | harbour (ignored if MISSION_DIR is set)
 MISSION_DIR=${MISSION_DIR:-}         # folder with the sparus2_*.bag files of a mission
 RATE=${RATE:-5}                      # replay rate
+REPLAY_ARGS=${REPLAY_ARGS:-}              # extra arguments of the replay launch file
 START=${START:-}                     # seconds skipped at the start of the bags (default 0; wrecks 180)
-PROFILE=${PROFILE:-layers}           # RViz view: layers (stacked data layers) | demo | optical | full
+PROFILE=${PROFILE:-layers}           # RViz view: layers (stacked data layers) | multibeam (bathymetry + raw soundings layers) | camera (photo mosaic) | demo | optical | full
 MAX_PARK=${MAX_PARK:-10}             # cap of park (wait) steps in the simulated mission, seconds
 MISSION_NAME=${MISSION_NAME:-workshop_demo.xml}
 VEHICLE_PACKAGE=${VEHICLE_PACKAGE:-cola2_sparus2}
@@ -45,7 +47,7 @@ IMAGE_FRACTION=${IMAGE_FRACTION:-}   # width fraction of the camera image panel 
 BASEMAP=${BASEMAP:-1}                # 1: prepare also builds the offline base map for IQUAview
 BASEMAP_ZOOM=${BASEMAP_ZOOM:-15}     # zoom of the base map (15 = ~4.8 m/px, ~250 MB)
 FULLSCREEN=${FULLSCREEN:-1}          # 1: RViz full screen, without tool bar (F11 in RViz toggles)
-SCREEN=${SCREEN:-}                   # WIDTHxHEIGHT of the RViz window (default: size of $DISPLAY)
+SCREEN=${SCREEN:-}                   # WIDTHxHEIGHT of the RViz window (default: primary monitor)
 REC_SECONDS=${REC_SECONDS:-105}      # target length of the plan B replay video
 SIM_PORT=11311
 REPLAY_PORT=11312
@@ -53,7 +55,7 @@ SIM_SESSION=maris_sim
 REPLAY_SESSION=maris_replay
 
 set -eo pipefail
-[ -n "$IMAGE_FRACTION" ] || { [ "$PROFILE" = layers ] && IMAGE_FRACTION=0.28 || IMAGE_FRACTION=0.34; }
+[ -n "$IMAGE_FRACTION" ] || { [[ "$PROFILE" =~ ^(layers|multibeam)$ ]] && IMAGE_FRACTION=0.28 || IMAGE_FRACTION=0.34; }
 WS=$(cd "$(dirname "$(readlink -f "$0")")/../../.." && pwd)
 CACHE=$HOME/.ros/maris_dataviz_cache/workshop_demo
 IQ_HOME=$CACHE/iquaview_home
@@ -62,10 +64,16 @@ REPLAY_ENV=$CACHE/replay_env         # settings of the running replay (used by r
 BASEMAP_TIF=$HOME/.ros/maris_dataviz_cache/basemap/mallorca_z$BASEMAP_ZOOM.tif  # Mallorca and Cabrera
 SSS_DIR=$WS/bagfiles/cabrera/2025_10_28/10_56_48
 WRECKS_DIR=$WS/bagfiles/portopi/2026_05_07/07_11_17  # side-scan survey of shipwrecks
+PIPE_DIR=$WS/bagfiles/portopi/2026_05_04/09_48_57    # side-scan survey along a pipeline
+HARBOUR_DIR=$WS/bagfiles/portopi/2026_05_06/11_07_51 # side-scan survey of a harbour basin
 IQUAVIEW_DIR=${IQUAVIEW_DIR:-$WS/src/sparus2_stack/iquaview}
 case "$DATASET" in
   sss) DEFAULT_DIR=$SSS_DIR ;;
-  wrecks) DEFAULT_DIR=$WRECKS_DIR; START=${START:-180} ;;  # side-scan data from ~150 s
+  wrecks) DEFAULT_DIR=$WRECKS_DIR; START=${START:-180}  # side-scan data from ~150 s
+    REPLAY_ARGS=${REPLAY_ARGS:-sss_mosaic:=fused sss_fused_range:=35} ;;
+  pipe) DEFAULT_DIR=$PIPE_DIR ;;
+  harbour) DEFAULT_DIR=$HARBOUR_DIR  # overlapping lines: fused mosaic, 30 m from the track
+    REPLAY_ARGS=${REPLAY_ARGS:-sss_mosaic:=fused sss_fused_range:=30} ;;
   optical) DEFAULT_DIR=$WS/bagfiles/andratx/2026_07_02/13_52_22 ;;
   *) DEFAULT_DIR= ;;
 esac
@@ -103,9 +111,13 @@ wait_for() {  # wait_for SECONDS DESCRIPTION TEST...
 }
 port_open() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
 screen_size() {
-  if [ -n "$SCREEN" ]; then echo "$SCREEN"; else
-    xdpyinfo -display "${DISPLAY:-:0}" 2>/dev/null | awk '/dimensions:/ && !d {print $2; d = 1}'
-  fi
+  if [ -n "$SCREEN" ]; then echo "$SCREEN"; return; fi
+  # RViz opens at the origin: size of the primary monitor (an extended desktop
+  # is as wide as all the monitors together), else of the whole screen.
+  local size
+  size=$(xrandr -d "${DISPLAY:-:0}" 2>/dev/null | awk '/ connected primary / {sub(/\+.*/, "", $4); print $4; exit}')
+  [ -n "$size" ] || size=$(xdpyinfo -display "${DISPLAY:-:0}" 2>/dev/null | awk '/dimensions:/ && !d {print $2; d = 1}')
+  echo "$size"
 }
 
 rviz_config() {  # full-screen RViz config for the current screen
@@ -122,11 +134,13 @@ rviz_config() {  # full-screen RViz config for the current screen
 replay_cmd() {
   local launch=replay_mission.launch
   [ "$PROFILE" = layers ] && launch=replay_layers.launch
+  [ "$PROFILE" = multibeam ] && launch=replay_multibeam.launch
+  [ "$PROFILE" = camera ] && launch=replay_camera.launch
   local w=640 h=470
   [ -f "$CACHE/stats_size" ] && read -r w h < "$CACHE/stats_size"
   echo "roslaunch -p $REPLAY_PORT maris_dataviz $launch mission_dir:='$MISSION_DIR' \
         rate:=$RATE start:=$START pause:=true rviz_config:='$CACHE/demo.rviz' \
-        stats_width:=$w stats_height:=$h"
+        stats_width:=$w stats_height:=$h keys:=false $REPLAY_ARGS"
 }
 
 pause_service() {
@@ -244,7 +258,7 @@ cmd_prepare() {
 
   fill_caches "$MISSION_DIR"
   local dir
-  for dir in "$SSS_DIR" "$WRECKS_DIR"; do  # maris_replay_sss
+  for dir in "$SSS_DIR" "$WRECKS_DIR" "$PIPE_DIR" "$HARBOUR_DIR"; do  # maris_replay_sss
     if [ -d "$dir" ] && [ "$dir" != "$MISSION_DIR" ]; then fill_caches "$dir"; fi
   done
   # Mission loaded by IQUAview with its project (a copy: edits in IQUAview
@@ -291,7 +305,7 @@ start_replay() {
   local t0=$SECONDS
   mkdir -p "$CACHE"
   rm -f "$STATE"
-  declare -p DATASET MISSION_DIR PROFILE RATE START IMAGE_FRACTION FULLSCREEN SCREEN > "$REPLAY_ENV"
+  declare -p DATASET MISSION_DIR PROFILE RATE START IMAGE_FRACTION FULLSCREEN SCREEN REPLAY_ARGS > "$REPLAY_ENV"
   rviz_config >/dev/null
   window "$REPLAY_SESSION" replay $REPLAY_PORT "$(replay_cmd)"
   # Space / Enter in the RViz window toggle pause, F11 full screen.
@@ -304,13 +318,26 @@ start_replay() {
   say "replay started in $((SECONDS - t0)) s, paused ('$0 play', or Space / Enter in RViz)"
 }
 
+descendants() {  # descendants PID...: the PIDs and all their child processes
+  local p
+  for p in "$@"; do echo "$p"; descendants $(pgrep -P "$p"); done
+}
 stop_session() {  # stop_session SESSION PORT
+  # Ctrl-C first (clean exit); roslaunch would wait up to 15 s for each node
+  # that ignores it, so after a few seconds the whole tree is terminated.
+  local pids
   if running "$1"; then
     for w in $(tmux list-windows -t "$1" -F '#W'); do tmux send-keys -t "$1:$w" C-c 2>/dev/null || true; done
-    for _ in $(seq 15); do pgrep -f "[r]oslaunch -p $2 " >/dev/null || break; sleep 1; done
-    tmux kill-session -t "$1"
+    for _ in $(seq 6); do pgrep -f "[r]oslaunch -p $2 " >/dev/null || break; sleep 0.5; done
   fi
-  pkill -f "[r]oslaunch -p $2 " 2>/dev/null || true
+  pids=$(descendants $(pgrep -f "[r]oslaunch -p $2 "))
+  if [ -n "$pids" ]; then
+    kill -TERM $pids 2>/dev/null || true
+    for _ in $(seq 4); do ps -p "${pids//$'\n'/,}" >/dev/null || break; sleep 0.5; done
+    kill -KILL $pids 2>/dev/null || true
+  fi
+  running "$1" && tmux kill-session -t "$1"
+  return 0
 }
 
 part() {  # part ARG: validated part name

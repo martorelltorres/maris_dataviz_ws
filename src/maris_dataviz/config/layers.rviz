@@ -1,4 +1,11 @@
-Panels: []
+Panels:
+- Class: rviz/Displays
+  Help Height: 0
+  Name: Displays
+  Property Tree Widget:
+    Expanded: []
+    Splitter Ratio: 0.6
+  Tree Height: 700
 Preferences:
   PromptSaveOnExit: false
 Toolbars:
@@ -405,7 +412,7 @@ Window Geometry:
   Camera image:
     collapsed: false
   Height: 1016
-  Hide Left Dock: true
+  Hide Left Dock: false
   Hide Right Dock: false
   Width: 1848
   X: 0

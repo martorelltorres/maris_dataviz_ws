@@ -10,6 +10,7 @@ bagfiles/
 *.bag
 *.mp4
 *.mkv
+media/
 
 # python / editors
 __pycache__/
